@@ -1,0 +1,7 @@
+{
+  "name": "Bosch Smart Home Climate Card",
+  "content_in_root": true,
+  "filename": "bosch-smart-home-climate-card.js",
+  "render_readme": true,
+  "homeassistant": "2024.8.0"
+}
