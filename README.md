@@ -1,108 +1,100 @@
+<p align="center">
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS"></a>
+  <a href="https://github.com/M-Rapske/bosch-smart-home-climate-card/releases"><img src="https://img.shields.io/github/v/release/M-Rapske/bosch-smart-home-climate-card" alt="Release"></a>
+  <a href="https://github.com/M-Rapske/bosch-smart-home-climate-card/actions/workflows/validate.yml"><img src="https://github.com/M-Rapske/bosch-smart-home-climate-card/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT"></a>
+</p>
+
+**English** · [Deutsch](README.de.md)
+
 # Bosch Smart Home Climate Card
 
-**Deutsch** · [English](#english)
-
-Heizung, Feuchte und Luftqualität für **Bosch Smart Home** in einer Karte. Gemacht für die Integration **[boschshc-hass](https://github.com/tschamm/boschshc-hass)** von tschamm und mosandlt. Die Karte nutzt nur Werte, die Bosch liefert.
-
-> Inoffizielles Community-Projekt. Nicht mit Bosch verbunden und nicht von Bosch unterstützt.
-
-![Räume](images/rooms.png)
-
-![Analyse](images/analysis.png)
-
-## Funktionen
-
-- **Räume:** Ist- und Solltemperatur, Feuchte, Ventil, Luftqualität, nächste Schaltzeit und 24-Stunden-Verlauf. Solltemperatur direkt änderbar.
-- **Das fällt auf:** offenes Fenster bei laufender Heizung, Raum wird nicht warm, dauerhaft zu feucht, verbrauchte Luft, Ventilfehler, schwache Batterie und mehr. Das Dringendste steht oben.
-- **Raumdetails:** Betriebsart, schnelles Aufheizen, Verlauf über 24 Stunden oder 7 Tage, Twinguard-Bewertung, Taupunkt und Schimmelgrenze, Lüftungen mit Wirkung, Geräte und Einstellungen.
-- **Analyse:** Behaglichkeit, Abweichung vom Soll und Schwankung aller Räume. Bei Heizkörpern auch Heizanteil, Aufheizen und Auskühlen.
-- Fußbodenheizung, Heizkreise und Warmwasser, soweit vorhanden
-- Hell und dunkel, visueller Editor, Deutsch und Englisch
-
-## Voraussetzungen
-
-- Home Assistant 2024.8 oder neuer, Temperatureinheit °C
-- Aktuelle Version von [boschshc-hass](https://github.com/tschamm/boschshc-hass). Die eingebaute Bosch-Integration reicht nicht aus.
-- Für Verlauf und Analyse muss der Recorder die Bosch-Entitäten aufzeichnen (Standard).
-
-## Installation über HACS
-
-1. **HACS → ⋮ → Benutzerdefinierte Repositories** öffnen.
-2. `https://github.com/M-Rapske/bosch-smart-home-climate-card` mit Typ **Dashboard** hinzufügen.
-3. Karte herunterladen und die Seite neu laden.
-
-Manuell: `bosch-smart-home-climate-card.js` nach `/config/www/` kopieren und `/local/bosch-smart-home-climate-card.js` als **JavaScript-Modul** unter den Dashboard-Ressourcen eintragen.
-
-## Konfiguration
-
-```yaml
-type: custom:bosch-smart-home-climate-card
-```
-
-| Option | Standard | Bedeutung |
-|---|---|---|
-| `title` | `Raumklima` | Überschrift |
-| `view` | `rooms` | Startansicht: `rooms` oder `analysis` |
-| `entity` | – | Nur diesen Raum zeigen, z. B. `climate.wohnzimmer` |
-| `exclude` | – | Liste von `climate`-Entitäten, die nicht erscheinen sollen |
-| `ignore_contacts` | – | Liste von Kontakten, die nicht als Fenster zählen, z. B. Zimmertüren |
-| `temp_min`, `temp_max` | `19`, `23` | Zielbereich Temperatur in °C |
-| `humidity_min`, `humidity_max` | `40`, `60` | Zielbereich Feuchte in % |
-
-Liefert ein Twinguard einen eigenen Komfortbereich, gilt dieser für die Hinweise und die Feuchtekurve des Raums.
-
-## Verwendete Entitäten
-
-| Bereich | Entitäten der Integration |
-|---|---|
-| Heizung | Raumklima, Wärmeanforderung, nächste Solltemperatur, Zeitplanüberschreibung, nachhaltiges Lüften, Ventil, Ventilposition, Ventilmotor-Status |
-| Klima | Temperatur, Feuchte, Fußbodentemperatur |
-| Twinguard | Luftreinheit, Luftqualität, Bewertungen, Beschreibung, Komfortbereich |
-| Fenster | Tür- und Fensterkontakte, offene Türen und Fenster |
-| Geräte | Batterie, Batteriestand, Signalstärke, Zigbee-Routingqualität |
-| Einstellungen | Offset, Temperaturabsenkung, Regelalgorithmus, Kindersicherung, Flüstermodus, Feuchtigkeitswarnung, Anzeige, Heizungs- und Ventiltyp, Eco und Komfort |
-| Anlage | Heizkreise, Warmwasser |
-
-Batteriestand und Signalstärke sind in der Integration ab Werk deaktiviert, die Temperaturabsenkung muss in ihren Optionen eingeschaltet werden.
-
-## Gut zu wissen
-
-- **Räume zuordnen:** Weise Fensterkontakten, Thermostaten und Twinguards in Home Assistant Bereiche zu. Sonst ordnet die Karte nur nach dem Raumnamen im Gerätenamen zu.
-- **Schimmelgrenze:** Berechnet aus Temperatur und Feuchte. Unter diesem Wert erreicht die Luft an einer Fläche 80 % Feuchte. Die Wandtemperatur misst Bosch nicht.
-- **Heizanteil ist kein Verbrauch:** Er zeigt, wie lange ein Raum Wärme angefordert hat, nicht wie viel Energie er brauchte. Er erscheint nur bei Räumen mit Heizkörperventil.
-- **Fußbodenheizung:** Bosch meldet dort nicht zuverlässig, ob geheizt wird. Die Karte zeigt stattdessen, wie gut der Raum seine Solltemperatur hält.
-- **Auskühlen** hängt auch vom Wetter ab. Vergleiche Räume im selben Zeitraum.
-- **Luftreinheit** ist ein Bosch-Wert und kein CO₂-Messwert.
-- **Solltemperatur:** Mehrere schnelle Tipps werden zu einem Befehl zusammengefasst. Bei „Aus“ und beim schnellen Aufheizen nimmt Bosch keinen Wert an.
-
-`index.html` zeigt die Karte mit simulierten Daten (`python3 -m http.server`).
-
----
-
-## English
-
-Heating, humidity and air quality for **Bosch Smart Home** in one card, made for the **[boschshc-hass](https://github.com/tschamm/boschshc-hass)** integration. It only uses values provided by Bosch.
+Heating, humidity and air quality for **Bosch Smart Home** in one card. Made for the **[boschshc-hass](https://github.com/tschamm/boschshc-hass)** integration by tschamm and mosandlt. The card only uses values provided by Bosch.
 
 > Unofficial community project, not affiliated with or endorsed by Bosch.
 
-**Requirements:** Home Assistant 2024.8 or later set to °C, and a current boschshc-hass. The built-in Bosch integration is not sufficient.
+![Rooms](images/en/rooms.png)
 
-**Installation:** In HACS open **⋮ → Custom repositories**, add `https://github.com/M-Rapske/bosch-smart-home-climate-card` with type **Dashboard**, download the card and reload the page.
+![Analysis](images/en/analysis.png)
+
+![Room details](images/en/room.png)
+
+All images show simulated sample data.
+
+## Features
+
+- **Rooms:** actual and target temperature, humidity, valve, air quality, next scheduled change and a 24-hour history. The target can be changed directly.
+- **Worth a look:** window open while heating, room not warming up, too humid for a while, stale air, valve faults, low batteries and more. The most urgent comes first.
+- **Room details:** mode, boost, history over 24 hours or 7 days, Twinguard rating, dew point and mould limit, airings with their effect, devices and settings.
+- **Analysis:** comfort, difference from target and variation of all rooms. For radiators also heating share, warming up and cooling down.
+- Floor heating, heating circuits and hot water where available
+- Light and dark, visual editor
+- English, German, Dutch, French, Italian, Spanish and Polish, following the language of your Home Assistant profile. Other languages see English.
+
+## Requirements
+
+- Home Assistant 2024.8 or later, set to °C
+- A current version of [boschshc-hass](https://github.com/tschamm/boschshc-hass). The Bosch integration built into Home Assistant is not sufficient.
+- For history and analysis the recorder must record the Bosch entities (default).
+
+## Installation with HACS
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=M-Rapske&repository=bosch-smart-home-climate-card&category=plugin)
+
+1. Open **HACS → ⋮ → Custom repositories**.
+2. Add `https://github.com/M-Rapske/bosch-smart-home-climate-card` with type **Dashboard**.
+3. Download the card and reload the page.
+
+Manual: copy `bosch-smart-home-climate-card.js` to `/config/www/` and add `/local/bosch-smart-home-climate-card.js` as a **JavaScript module** in the dashboard resources.
+
+## Configuration
 
 ```yaml
 type: custom:bosch-smart-home-climate-card
 ```
 
-Options: `title`, `view` (`rooms` or `analysis`), `entity` (show one room), `exclude` (list of climate entities), `ignore_contacts` (contacts that are not windows, e.g. interior doors), `temp_min`/`temp_max` (19/23), `humidity_min`/`humidity_max` (40/60).
+| Option | Default | Meaning |
+|---|---|---|
+| `title` | `Room climate` | Heading |
+| `view` | `rooms` | Start view: `rooms` or `analysis` |
+| `entity` | – | Show only this room, e.g. `climate.living_room` |
+| `exclude` | – | List of `climate` entities to hide |
+| `ignore_contacts` | – | List of contacts that do not count as windows, e.g. interior doors |
+| `temp_min`, `temp_max` | `19`, `23` | Target range for temperature in °C |
+| `humidity_min`, `humidity_max` | `40`, `60` | Target range for humidity in % |
 
-**Good to know**
+If a Twinguard provides its own comfort range, that range applies to the hints and the humidity chart of its room.
 
-- Assign areas to window contacts, thermostats and Twinguards in Home Assistant so they land in the right room.
-- The mould limit is calculated from temperature and humidity: on surfaces below it, the air reaches 80 % relative humidity. Bosch does not measure wall temperature.
-- For floor heating Bosch does not reliably report whether it is heating. The card shows how well the room holds its target instead.
-- Heating share is time, not energy use. Cooling down also depends on the weather.
-- Air purity is a Bosch value, not a CO₂ reading.
+## Entities used
 
-## Lizenz / License
+| Area | Entities of the integration |
+|---|---|
+| Heating | Room climate, call for heat, next target temperature, schedule override, sustained ventilation, valve, valve position, valve motor state |
+| Climate | Temperature, humidity, floor temperature |
+| Twinguard | Air purity, air quality, ratings, description, comfort range |
+| Windows | Door and window contacts, open doors and windows |
+| Devices | Battery, battery level, signal strength, Zigbee routing quality |
+| Settings | Offset, temperature drop, regulation algorithm, child lock, silent mode, humidity warning, display, heater and valve type, eco and comfort |
+| System | Heating circuits, hot water |
+
+Battery level and signal strength are disabled by default in the integration. The temperature drop has to be switched on in its options.
+
+## Good to know
+
+- **Assign rooms:** give window contacts, thermostats and Twinguards an area in Home Assistant. Otherwise the card can only match them by the room name in the device name.
+- **Mould limit:** calculated from temperature and humidity. On surfaces below this value the air reaches 80 % relative humidity. Bosch does not measure the wall temperature.
+- **Heating share is not consumption:** it shows how long a room called for heat, not how much energy it used. It only appears for rooms with a radiator valve.
+- **Floor heating:** Bosch does not reliably report whether it is heating. The card shows how well the room holds its target instead.
+- **Cooling down** also depends on the weather. Compare rooms over the same period.
+- **Air purity** is a Bosch value, not a CO₂ reading.
+- **Target temperature:** several quick taps are combined into one command. Bosch accepts no value while heating is off or boosting.
+
+`index.html` shows the card with simulated data (`python3 -m http.server`).
+
+## Translations
+
+All texts are in `TEXT` in `bosch-smart-home-climate-card.js`. German is the original and English is maintained alongside it. The other languages were translated with AI assistance. Corrections are welcome.
+
+## License
 
 [MIT](LICENSE)

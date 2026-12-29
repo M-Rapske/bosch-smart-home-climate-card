@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Neue Sprachen: Niederländisch, Französisch, Italienisch, Spanisch und Polnisch
+- Vollständige Anleitung auf Englisch und Deutsch
+
+New languages: Dutch, French, Italian, Spanish and Polish. Full documentation in English and German.
+
 ## 0.4.0
 
 - Behaglichkeitsdiagramm: kleine Punkte sitzen genau auf dem Messwert, die Nummer steht daneben. Antippen zeigt Temperatur und Feuchte an den Achsen

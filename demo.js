@@ -8,7 +8,9 @@ const ROOMS = [
   { n: "Büro", k: "buero", day: 21, night: 17, loss: 0.052, power: 0.95, hum: 44, wall: 1, trv: 1, contact: "Fenster Büro", weak: 1 },
   { n: "Küche", k: "kueche", day: 20, night: 18, loss: 0.022, power: 1.3, trv: 1, contact: "Fenster Küche", low: 1 },
 ];
-const de = (new URLSearchParams(location.search).get("lang") || "de").startsWith("de");
+const lang = new URLSearchParams(location.search).get("lang") || "de", de = lang === "de";
+
+if (!de) { const names = { wohnzimmer: ["Living room", "Patio door"], bad: ["Bathroom", "Bathroom window"], schlafzimmer: ["Bedroom", "Bedroom window"], kinderzimmer: ["Kids room", "Kids room window"], buero: ["Office", "Office window"], kueche: ["Kitchen", "Kitchen window"] }; for (const r of ROOMS) [r.n, r.contact] = names[r.k]; }
 
 export function createDemo(card, dark) {
   const now = Date.now(), start = now - 7 * 24 * HOUR, history = {}, states = {}, entities = {}, devices = {}, areas = {};
@@ -61,8 +63,8 @@ export function createDemo(card, dark) {
   }
   const words = de ? { on: "Offen", off: "Geschlossen", good: "Gut" } : { on: "Open", off: "Closed", good: "Good" };
   const make = () => ({
-    states: { ...states }, entities, devices, areas, language: de ? "de" : "en", locale: { language: de ? "de" : "en" }, themes: { darkMode: dark() },
-    formatEntityState: (s) => (Number.isFinite(Number(s.state)) ? `${new Intl.NumberFormat(de ? "de" : "en").format(Number(s.state))} ${s.attributes.unit_of_measurement || ""}` : words[s.state] || s.state),
+    states: { ...states }, entities, devices, areas, language: lang, locale: { language: lang }, themes: { darkMode: dark() },
+    formatEntityState: (s) => (Number.isFinite(Number(s.state)) ? `${new Intl.NumberFormat(lang).format(Number(s.state))} ${s.attributes.unit_of_measurement || ""}` : words[s.state] || s.state),
     callWS: async ({ start_time, entity_ids }) => { await new Promise((r) => setTimeout(r, 150)); const from = Date.parse(start_time) / 1000; return Object.fromEntries(entity_ids.map((id) => { const l = history[id] || [], i = l.findLastIndex((p) => p.lu <= from); return [id, l.slice(Math.max(0, i))]; })); },
     callService: async (domain, service, data) => {
       const s = states[data.entity_id], a = { ...s.attributes }; let { state } = s;
