@@ -1,5 +1,5 @@
 /*! Bosch Smart Home Climate Card | MIT | for https://github.com/tschamm/boschshc-hass */
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const CARD_TYPE = "bosch-smart-home-climate-card";
 const DOMAIN = "bosch_shc";
 const HOUR = 3600e3, MIN = 60e3;
@@ -36,6 +36,7 @@ const TEXT = {
     target: "Soll", warmer: "Wärmer", colder: "Kälter", humidity: "Feuchte", valve: "Ventil", airQ: "Luft", actual: "Ist", purity: "Luftreinheit", temperature: "Temperatur",
     above: "Wärmer als eingestellt", below: "Kälter als eingestellt", onTarget: "Temperatur erreicht", dev: "Zum Soll", swing: "Schwankung", rates: "Aufheizen und Auskühlen",
     floorInfo: (r) => `Räume ohne Heizkörperventil, zum Beispiel mit Fußbodenheizung, zeigen keinen Heizanteil. Bosch meldet dort nicht zuverlässig, ob geheizt wird: ${r}`,
+    noHeat: (r) => `In diesem Zeitraum hat kein Raum mit Heizkörperventil Wärme angefordert: ${r}`,
     compareInfo: "Mittlere Abweichung vom Soll und übliche Schwankung ohne kurze Ausreißer",
     st: { offline: "Nicht erreichbar", off: "Heizung aus", window: "Fenster offen", boost: "Schnelles Aufheizen", heating: "Heizt", cooling: "Kühlt", reached: "Temperatur erreicht", idle: "Heizung ruht", eco: "Abgesenkt", sensor: "Nur Messwerte" },
     eta: (t, time) => `Heizt, ${t} etwa um ${time}`,
@@ -50,7 +51,7 @@ const TEXT = {
     behaviour: "Heizverhalten", heatShare: "Heizung aktiv", valveAvg: "Ventil im Mittel", warmUp: "Aufheizen", coolDown: "Auskühlen", reached: "Soll erreicht", perHour: "°C/Std.", noRate: "zu wenig Daten",
     airing: "Gelüftet", airingNone: "In diesem Zeitraum wurde nicht gelüftet.", airingEffect: (w, k) => `${w} g/m³ Wasser, ${k}`, airGood: "Hat viel Feuchte entfernt", airOk: "Hat etwas Feuchte entfernt", airBad: "Kaum Wirkung auf die Feuchte",
     devices: "Geräte", settings: "Einstellungen", signal: "Signal", batteryLow: "Batterie schwach",
-    comfortTitle: "Behaglichkeit auf einen Blick", comfortSub: "Jede Nummer ist ein Raum. Im grünen Bereich ist es angenehm und das Schimmelrisiko geringer.", comfortNone: "Dafür braucht mindestens ein Raum einen Feuchtesensor (Raumthermostat oder Twinguard).",
+    comfortTitle: "Behaglichkeit auf einen Blick", comfortSub: "Jeder Punkt ist ein Raum. Im grünen Bereich ist es angenehm und das Schimmelrisiko geringer. Tippe auf eine Nummer, um die Werte abzulesen.", comfortNone: "Dafür braucht mindestens ein Raum einen Feuchtesensor (Raumthermostat oder Twinguard).",
     comfortMissing: (r) => `Ohne Feuchtewert: ${r}`,
     rank: "Wo die Heizung arbeitet", rankSub: "Anteil der Zeit, in der der Raum Wärme angefordert hat",
     compare: "Räume im Vergleich", compareSub: "Kühlt ein Raum deutlich schneller aus als die anderen, verliert er mehr Wärme.", room: "Raum", avg: "Mittel",
@@ -87,6 +88,7 @@ const TEXT = {
     target: "Target", warmer: "Warmer", colder: "Colder", humidity: "Humidity", valve: "Valve", airQ: "Air", actual: "Actual", purity: "Air purity", temperature: "Temperature",
     above: "Warmer than set", below: "Colder than set", onTarget: "Target reached", dev: "vs. target", swing: "Variation", rates: "Warming up and cooling down",
     floorInfo: (r) => `Rooms without a radiator valve, such as those with floor heating, show no heating share. Bosch does not reliably report heating there: ${r}`,
+    noHeat: (r) => `No room with a radiator valve called for heat in this period: ${r}`,
     compareInfo: "Average difference from target and usual variation without short outliers",
     st: { offline: "Unreachable", off: "Heating off", window: "Window open", boost: "Boost heating", heating: "Heating", cooling: "Cooling", reached: "Target reached", idle: "Heating idle", eco: "Set back", sensor: "Readings only" },
     eta: (t, time) => `Heating, ${t} at about ${time}`,
@@ -101,7 +103,7 @@ const TEXT = {
     behaviour: "Heating behaviour", heatShare: "Heating active", valveAvg: "Average valve", warmUp: "Warming up", coolDown: "Cooling down", reached: "Target reached", perHour: "°C/h", noRate: "not enough data",
     airing: "Aired", airingNone: "No airing in this period.", airingEffect: (w, k) => `${w} g/m³ water, ${k}`, airGood: "Removed a lot of moisture", airOk: "Removed some moisture", airBad: "Hardly any effect on moisture",
     devices: "Devices", settings: "Settings", signal: "Signal", batteryLow: "Battery low",
-    comfortTitle: "Comfort at a glance", comfortSub: "Each number is a room. The green area is comfortable and less prone to mould.", comfortNone: "At least one room needs a humidity sensor for this (room thermostat or Twinguard).",
+    comfortTitle: "Comfort at a glance", comfortSub: "Each dot is a room. The green area is comfortable and less prone to mould. Tap a number to read its values.", comfortNone: "At least one room needs a humidity sensor for this (room thermostat or Twinguard).",
     comfortMissing: (r) => `No humidity reading: ${r}`,
     rank: "Where the heating works", rankSub: "Share of time the room called for heat",
     compare: "Rooms compared", compareSub: "A room that cools down much faster than the others loses more heat.", room: "Room", avg: "Average",
@@ -151,6 +153,9 @@ export function moisture(t, rh) {
   return { abs: (216.7 * e) / (273.15 + t), dew: inverseVapour(e), wall: inverseVapour(e / MOULD_RH) };
 }
 
+const nearLine = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, k = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(px - ax - k * dx, py - ay - k * dy); };
+const crosses = (ax, ay, bx, by, cx, cy, dx, dy) => { const side = (px, py, qx, qy, rx, ry) => Math.sign((qx - px) * (ry - py) - (qy - py) * (rx - px)); return side(ax, ay, bx, by, cx, cy) * side(ax, ay, bx, by, dx, dy) < 0 && side(cx, cy, dx, dy, ax, ay) * side(cx, cy, dx, dy, bx, by) < 0; };
+
 /* Step series: [[time, value], ...]; a value holds until the next entry. */
 const at = (s, t) => { let lo = 0, hi = s.length - 1, r = null; while (lo <= hi) { const m = (lo + hi) >> 1; if (s[m][0] <= t) { r = s[m][1]; lo = m + 1; } else hi = m - 1; } return r; };
 const between = (s, a, b) => { const first = at(s, a), out = first == null ? [] : [[a, first]]; for (const p of s) if (p[0] > a && p[0] <= b) out.push(p); return out; };
@@ -170,9 +175,11 @@ function thin(s, a, b, buckets) {
   flush(); return out;
 }
 
+/** Bosch lowers the target to frost protection while a window is open. That is not what the user has set. */
+export const wanted = (s) => (s.some((p) => p[1] > 6) ? s.map(([t, v]) => [t, v != null && v <= 6 ? null : v]) : s);
 /** Heating behaviour, airing and averages of one room. Everything is derived from recorded Bosch values. */
 export function analyse(h, a, b) {
-  const { temp, target, heat, valve, hum, windows } = h, day = [a, b];
+  const { temp, heat, valve, hum, windows } = h, target = wanted(h.target), day = [a, b];
   const airing = merge(windows.flatMap((s) => spans(s, ...day)), 3 * MIN);
   const heating = merge(spans(heat, ...day), 10 * MIN), idle = [];
   let cursor = heat.length ? Math.max(a, heat[0][0]) : b;
@@ -200,7 +207,8 @@ export function analyse(h, a, b) {
     }
   }
   const ok = temp.length && target.length ? combine([temp, target], ([t, s]) => (t == null || s == null ? null : t >= s - 0.5 ? 1 : 0)) : [];
-  const diff = temp.length && target.length ? combine([temp, target], ([t, s]) => (t == null || s == null ? null : t - s)) : [];
+  const shut = [[a, 1], ...airing.flatMap(([x, y]) => [[x, 0], [y + 15 * MIN, 1]])].sort((x, y) => x[0] - y[0]);
+  const diff = temp.length && target.length ? combine([temp, target, shut], ([t, s, calm]) => (t == null || s == null || !calm ? null : t - s)) : [];
   const hourly = []; for (let x = a; x <= b; x += HOUR / 2) { const v = at(temp, x); if (v != null) hourly.push(v); } hourly.sort((x, y) => x - y);
   const values = between(temp, a, b).map((p) => p[1]).filter((v) => v != null);
   const events = airing.filter(([s, e]) => e < b && e - s >= 3 * MIN).map(([s, e]) => {
@@ -215,12 +223,13 @@ export function analyse(h, a, b) {
 /* ---------- rooms from the Home Assistant registry ---------- */
 export function buildModel(hass, ignored = new Set()) {
   const devices = new Map(), rooms = [], circuits = [], dhw = [], stray = [];
-  let summary = null;
+  let summary = null; const ignoredNames = new Set();
   for (const [id, e] of Object.entries(hass.entities || {})) {
     if (e.platform !== DOMAIN || e.hidden || !hass.states[id]) continue;
     const d = hass.devices?.[e.device_id] || {}, key = e.device_id || id;
     if (!devices.has(key)) devices.set(key, { id: key, name: d.name_by_user || d.name || hass.states[id].attributes.friendly_name || id, model: d.model || "", area: d.area_id || null, list: [], r: {} });
     const dev = devices.get(key), tk = e.translation_key, dc = hass.states[id].attributes.device_class, domain = id.split(".")[0], r = dev.r;
+    if (ignored.has(id)) ignoredNames.add(dev.name);
     dev.area ||= e.area_id || null; dev.list.push({ id, tk, domain });
     if (domain === "climate") r.climate = id;
     else if (domain === "valve") r.valve = id;
@@ -262,7 +271,7 @@ export function buildModel(hass, ignored = new Set()) {
   }
   const locale = hass.locale?.language || hass.language;
   rooms.sort((a, b) => (a.climate ? 0 : 1) - (b.climate ? 0 : 1) || a.name.localeCompare(b.name, locale));
-  return { rooms, circuits, dhw, stray, summary };
+  return { rooms, circuits, dhw, stray, summary, ignoredNames };
 }
 
 const STYLE = `
@@ -327,12 +336,16 @@ dl { margin:8px 0 0; } dl div { display:flex; justify-content:space-between; gap
 .list { margin:8px 0 0; padding:0; list-style:none; } .list li { border-top:1px solid var(--line); } .list li:first-child { border-top:0; }
 .row { display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:8px 0; border:0; background:none; text-align:left; } .row > span:first-child { flex:1; min-width:0; } .row b { display:block; font-weight:600; overflow-wrap:anywhere; } .row small { display:block; font-size:13px; color:var(--muted); } .row em { font-style:normal; text-align:right; } button.row:hover b { text-decoration:underline; } .row .i { color:var(--muted); }
 .sw { flex:none; position:relative; width:42px; height:24px; border-radius:12px; background:color-mix(in srgb,var(--ink) 25%,transparent); transition:background .15s; } .sw::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .15s; } [aria-checked=true] .sw { background:var(--accent); } [aria-checked=true] .sw::after { transform:translateX(18px); }
-.field { position:relative; height:282px; margin:14px 0 30px 38px; border:1px solid var(--line); border-radius:4px; } .field .zone { position:absolute; background:color-mix(in srgb,var(--good) 16%,transparent); border:1px solid color-mix(in srgb,var(--good) 55%,transparent); border-radius:4px; }
+.field { position:relative; height:342px; margin:14px 0 30px 38px; border:1px solid var(--line); border-radius:4px; } .field .zone { position:absolute; background:color-mix(in srgb,var(--good) 16%,transparent); border:1px solid color-mix(in srgb,var(--good) 55%,transparent); border-radius:4px; }
 .field .x { position:absolute; top:calc(100% + 6px); transform:translateX(-50%); font-size:12px; color:var(--muted); white-space:nowrap; }
-.lead { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; } .lead path { stroke:var(--muted); fill:none; } .lead circle { fill:var(--muted); }
+.lead { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; } .lead .to { stroke:var(--muted); stroke-width:1; }
+.exact { position:absolute; width:10px; height:10px; margin:-5px; border-radius:50%; background:var(--good); box-shadow:0 0 0 1.5px var(--surface); pointer-events:none; } .exact.out { border-radius:2px; background:var(--medium); } .exact.sel { width:14px; height:14px; margin:-7px; background:var(--accent); }
 .pt { position:absolute; display:grid; place-items:center; width:32px; height:32px; margin:-16px; padding:0; border:0; border-radius:50%; background:none; }
-.pt b,.no { display:grid; place-items:center; width:23px; height:23px; border-radius:50%; background:var(--good); color:var(--surface); font-size:12px; font-weight:700; line-height:1; } .pt b { box-shadow:0 0 0 1.5px var(--surface); } .pt.out b,.no.out { background:var(--medium); border-radius:6px; }
-.key { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); gap:0 28px; margin:0; padding:0; list-style:none; } .key button { display:flex; align-items:center; gap:10px; width:100%; min-height:40px; padding:4px 0; border:0; background:none; text-align:left; } .key button:hover span { text-decoration:underline; } .no { flex:none; } .key span { flex:1; min-width:0; overflow-wrap:anywhere; } .key em { font-style:normal; color:var(--muted); font-variant-numeric:tabular-nums; }
+.pt b { min-width:18px; padding:0 3px; border-radius:5px; background:var(--surface); font-size:13px; font-weight:600; line-height:18px; text-align:center; } .pt[aria-pressed=true] b { background:var(--accent); color:var(--text-primary-color,#fff); }
+.no { display:grid; place-items:center; width:23px; height:23px; border-radius:50%; background:var(--good); color:var(--surface); font-size:12px; font-weight:700; line-height:1; } .no.out { background:var(--medium); border-radius:6px; } .key .sel button { background:color-mix(in srgb,var(--accent) 16%,var(--surface)); border-radius:8px; } .key .sel em { color:var(--ink); }
+.gx,.gy { position:absolute; pointer-events:none; } .gx { bottom:0; border-left:1.5px dashed var(--accent); } .gy { left:0; border-top:1.5px dashed var(--accent); }
+.field .gv { padding:0 4px; border-radius:4px; background:var(--accent); color:var(--text-primary-color,#fff); font-weight:600; z-index:1; } .field .gv.y { right:calc(100% + 4px); }
+.key { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); gap:0 28px; margin:0; padding:0; list-style:none; } .key button { display:flex; align-items:center; gap:10px; width:100%; min-height:40px; padding:4px 6px; border:0; background:none; text-align:left; } .key button:hover span { text-decoration:underline; } .no { flex:none; } .key span { flex:1; min-width:0; overflow-wrap:anywhere; } .key em { font-style:normal; color:var(--muted); font-variant-numeric:tabular-nums; }
 .bar { display:grid; grid-template-columns:minmax(80px,30%) 1fr 48px; gap:12px; align-items:center; width:100%; min-height:40px; padding:0; border:0; background:none; text-align:left; } .bar:hover span:first-child { text-decoration:underline; } .bar span:first-child { overflow-wrap:anywhere; line-height:1.25; } .bar i { display:block; height:12px; border-radius:0 4px 4px 0; background:var(--heat); min-width:2px; } .bar b { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
 .scroll { overflow-x:auto; margin-top:8px; } table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; } th { font-size:13px; font-weight:400; color:var(--muted); text-align:right; vertical-align:bottom; padding:6px 0 6px 12px; } td { padding:9px 0 9px 12px; border-top:1px solid var(--line); text-align:right; white-space:nowrap; } th:first-child,td:first-child { padding-left:0; text-align:left; white-space:normal; overflow-wrap:break-word; } td small { color:var(--muted); }
 .msg { padding:48px 20px; text-align:center; color:var(--muted); } .msg b { display:block; color:var(--ink); font-size:16px; }
@@ -580,7 +593,7 @@ class BoschSmartHomeClimateCard extends Base {
     const t = this.t, heated = live.filter(([r]) => r.climate), hot = heated.filter(([, v]) => v.heating), facts = [];
     if (heated.length && heated.every(([r]) => r.floor) || heated.filter(([r]) => r.floor).length > heated.length / 2) { const ok = heated.filter(([, v]) => v.cur != null && v.target != null && v.cur >= v.target - 0.5), cold = heated.filter(([, v]) => v.cur != null && v.target != null && v.cur < v.target - 0.5); facts.push([t.onTarget, t.of(ok.length, t.roomsWord(heated.length)), cold.map(([r]) => r.name).join(", ") && `${t.below}: ${cold.map(([r]) => r.name).join(", ")}`]); }
     else if (heated.length) facts.push([t.heatingNow, t.of(hot.length, t.roomsWord(heated.length)), hot.map(([r]) => r.name).join(", ")]);
-    const sum = this._state(m.summary), names = !gone(sum) ? ["open_doors", "open_windows", "open_others"].flatMap((k) => sum.attributes[k] || []) : live.flatMap(([, v]) => v.open.map((d) => d.name));
+    const sum = this._state(m.summary), names = !gone(sum) ? ["open_doors", "open_windows", "open_others"].flatMap((k) => sum.attributes[k] || []).filter((name) => !m.ignoredNames.has(name)) : live.flatMap(([, v]) => v.open.map((d) => d.name));
     if (!gone(sum) || live.some(([r]) => r.contacts.some((d) => !gone(this._state(d.r.contact))))) facts.push([t.openWindows, names.length ? t.open(names.length) : t.allClosed, names.join(", ")]);
     const wet = live.filter(([, v]) => v.hum != null).sort((a, b) => b[1].hum - a[1].hum)[0]; if (wet) facts.push([t.mostHumid, this._pct(wet[1].hum), wet[0].name]);
     const rank = { bad: 0, medium: 1, good: 2 }, air = live.filter(([, v]) => v.air.all).sort((a, b) => rank[a[1].air.all] - rank[b[1].air.all])[0]; if (air) facts.push([t.worstAir, t[air[1].air.all], air[0].name]);
@@ -609,7 +622,7 @@ class BoschSmartHomeClimateCard extends Base {
   _bands(list, a, b, cls) { return list.map(([x, y]) => `<rect class="${cls}" x="${(((x - a) / (b - a)) * 1000).toFixed(1)}" y="0" width="${Math.max(3, ((y - x) / (b - a)) * 1000).toFixed(1)}" height="100"/>`).join(""); }
   _scale(series, pad, least) { const v = series.flatMap((s) => s.map((p) => p[1])).filter((x) => x != null); if (!v.length) return null; let lo = Math.min(...v) - pad, hi = Math.max(...v) + pad; if (hi - lo < least) { const c = (hi + lo) / 2; lo = c - least / 2; hi = c + least / 2; } return [lo, hi]; }
   _spark(p) {
-    const { start: a, end: b } = p, temp = thin(p.temp, a, b, 120), target = between(p.target, a, b), r = this._scale([temp, target], 0.3, 3); if (!r) return "";
+    const { start: a, end: b } = p, temp = thin(p.temp, a, b, 120), target = between(wanted(p.target), a, b), r = this._scale([temp, target], 0.3, 3); if (!r) return "";
     return `<svg class="p" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${this._bands(p.stats.heating, a, b, "b-heat")}<path class="l-target" d="${this._path(target, a, b, ...r, true)}"/><path class="l-temp" d="${this._path(temp, a, b, ...r)}"/></svg>`;
   }
   _system(m) {
@@ -671,7 +684,7 @@ class BoschSmartHomeClimateCard extends Base {
     const { start: a, end: b } = p, n = 360, plots = [];
     const plot = (title, unit, height, range, ticks, inner) => plots.push(`<div class="plot"><h4>${title} <span>${unit}</span></h4><div class="area" style="height:${height}px"><svg class="p" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${ticks.map((y) => { const q = 100 - ((y - range[0]) / (range[1] - range[0])) * 100; return `<path class="gridl" d="M0 ${q}H1000"/>`; }).join("")}${inner}</svg>${ticks.map((y) => `<span class="y" style="top:${100 - ((y - range[0]) / (range[1] - range[0])) * 100}%">${this._n(y)}</span>`).join("")}<div class="cross" hidden></div></div></div>`);
     const win = this._bands(p.stats.spans, a, b, "b-win");
-    const temp = thin(p.temp, a, b, n), target = between(p.target, a, b), tr = this._scale([temp, target], 0.5, 4), ticks = (r, s) => { const out = []; for (let y = Math.ceil(r[0] / s) * s; y <= r[1]; y += s) out.push(y); return out; };
+    const temp = thin(p.temp, a, b, n), target = between(wanted(p.target), a, b), tr = this._scale([temp, target], 0.5, 4), ticks = (r, s) => { const out = []; for (let y = Math.ceil(r[0] / s) * s; y <= r[1]; y += s) out.push(y); return out; };
     plot(t.temperature, "°C", 170, tr, ticks(tr, tr[1] - tr[0] > 8 ? 4 : tr[1] - tr[0] > 5 ? 2 : 1), `${this._bands(p.stats.heating, a, b, "b-heat")}${win}<path class="l-target" d="${this._path(target, a, b, ...tr, true)}"/><path class="l-temp" d="${this._path(temp, a, b, ...tr)}"/>`);
     if (p.valve.some((x) => x[1] != null)) plot(t.valve, "%", 70, [0, 100], [0, 50, 100], `<path class="l-valve" d="${this._path(this._range > 24 ? thin(p.valve, a, b, n) : between(p.valve, a, b), a, b, 0, 100, true)}"/>`);
     if (p.hum.some((x) => x[1] != null)) { const s = thin(p.hum, a, b, n), r = this._scale([s, [[a, v.lim.h0], [a, v.lim.h1]]], 4, 30); const top = 100 - ((v.lim.h1 - r[0]) / (r[1] - r[0])) * 100, hgt = ((v.lim.h1 - v.lim.h0) / (r[1] - r[0])) * 100;
@@ -697,7 +710,7 @@ class BoschSmartHomeClimateCard extends Base {
     const table = (rows, all) => { const cols = all.filter(([, get]) => rows.some(([, p]) => get(p.stats) != null)); return `<div class="scroll"><table><thead><tr><th scope="col">${t.room}</th>${cols.map(([h]) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map(([r, p]) => `<tr><td>${esc(r.name)}</td>${cols.map(([, get, show]) => { const x = get(p.stats); return `<td>${x == null ? "<small>–</small>" : show(x)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`; };
     parts.push(["compare", `<section><div class="sechead"><div><h3>${t.compare}</h3><p class="sub">${t.compareInfo}</p></div>${this._rangeSeg()}</div>${table(heated, [[`${t.avg}<br>°C`, (s) => s.temp, (x) => this._n(x, 1)], [`${t.dev}<br>°C`, (s) => s.dev, (x) => this._signed(x)], [`${t.swing}<br>°C`, (s) => s.swing, (x) => this._n(x, 1)], [`${t.humidity}<br>%`, (s) => s.hum, (x) => this._n(x)]])}</section>`]);
     const rads = heated.filter(([r]) => !r.floor), floors = heated.filter(([r]) => r.floor).map(([r]) => r.name), shares = rads.filter(([, p]) => p.stats.share != null).sort((a, b) => b[1].stats.share - a[1].stats.share), top = Math.max(0.1, ...shares.map(([, p]) => p.stats.share));
-    parts.push(["rank", `${shares.length ? `<section><h3>${t.rank}</h3><p class="sub">${t.rankSub}</p>${shares.map(([r, p]) => `<button class="bar" data-room="${esc(r.id)}"><span>${esc(r.name)}</span><i style="width:${(p.stats.share / top) * 100}%"></i><b>${this._share(p.stats.share)}</b></button>`).join("")}</section>` : ""}${floors.length ? `<p class="hint">${esc(t.floorInfo(floors.join(", ")))}</p>` : ""}`]);
+    parts.push(["rank", `${shares.length && shares[0][1].stats.share < 0.0005 ? `<section><h3>${t.rank}</h3><p class="sub">${esc(t.noHeat(shares.map(([r]) => r.name).join(", ")))}</p></section>` : shares.length ? `<section><h3>${t.rank}</h3><p class="sub">${t.rankSub}</p>${shares.map(([r, p]) => `<button class="bar" data-room="${esc(r.id)}"><span>${esc(r.name)}</span><i style="width:${(p.stats.share / top) * 100}%"></i><b>${this._share(p.stats.share)}</b></button>`).join("")}</section>` : ""}${floors.length ? `<p class="hint">${esc(t.floorInfo(floors.join(", ")))}</p>` : ""}`]);
     const rated = rads.filter(([, p]) => p.stats.up != null || p.stats.down != null);
     if (rated.length) parts.push(["rates", `<section><h3>${t.rates}</h3><p class="sub">${t.compareSub}</p>${table(rated, [[`${t.warmUp}<br>${t.perHour}`, (s) => s.up, (x) => `+${this._rate(x)}`], [`${t.coolDown}<br>${t.perHour}`, (s) => s.down, (x) => `−${this._rate(x)}`]])}</section>`]);
     if (live.some(([r]) => r.contacts.length)) { const all = live.flatMap(([r]) => (this._past(r)?.stats.airing || []).map((e) => ({ ...e, room: r.name }))).sort((a, b) => b.start - a.start); parts.push(["airing", `<section><h3>${t.airing}</h3>${this._airing(all, 8)}</section>`]); }
@@ -706,20 +719,31 @@ class BoschSmartHomeClimateCard extends Base {
   _comfort(live) {
     const t = this.t, lim = this._lim(), pts = live.filter(([, v]) => v.cur != null && v.hum != null), head = `<section><h3>${t.comfortTitle}</h3>`;
     if (!pts.length) return `${head}<p class="sub">${t.comfortNone}</p></section>`;
-    const T = pts.map(([, v]) => v.cur), H = pts.map(([, v]) => v.hum), x0 = Math.floor(Math.min(lim.t0 - 2, ...T.map((x) => x - 1))), x1 = Math.ceil(Math.max(lim.t1 + 2, ...T.map((x) => x + 1))), y0 = Math.floor(Math.min(lim.h0 - 10, ...H.map((x) => x - 4)) / 10) * 10, y1 = Math.ceil(Math.max(lim.h1 + 10, ...H.map((x) => x + 4)) / 10) * 10;
-    const X = (x) => ((x - x0) / (x1 - x0)) * 100, Y = (y) => 100 - ((y - y0) / (y1 - y0)) * 100, xs = [], ys = [], width = Math.max(200, (this._wrap.clientWidth || 360) - 70), height = 280;
-    for (let x = x0 + 1; x < x1; x += x1 - x0 > 9 ? 2 : 1) xs.push(x); for (let y = y0; y <= y1; y += 10) ys.push(y);
-    const marks = pts.map(([r, v], i) => ({ r, v, no: i + 1, px: (X(v.cur) / 100) * width + i * 0.01, py: (Y(v.hum) / 100) * height, out: v.cur < lim.t0 || v.cur > lim.t1 || v.hum < lim.h0 || v.hum > lim.h1 }));
-    for (const m of marks) { m.ox = m.px; m.oy = m.py; }
-    for (let round = 0; round < 120; round++) for (const a of marks) for (const b of marks) { // rooms with similar values move apart until every number is readable
-      if (a.no >= b.no) continue; const dx = b.px - a.px, dy = b.py - a.py, d = Math.hypot(dx, dy) || 0.01; if (d >= 25) continue;
-      const f = (25 - d) / 2 / d; a.px -= dx * f; a.py -= dy * f; b.px += dx * f; b.py += dy * f; }
-    for (const m of marks) { m.px = clamp(m.px, 13, width - 13); m.py = clamp(m.py, 13, height - 13); }
-    const lines = marks.filter((m) => Math.hypot(m.px - m.ox, m.py - m.oy) > 13).map((m) => `<path d="M${m.ox} ${m.oy}L${m.px} ${m.py}"/><circle cx="${m.ox}" cy="${m.oy}" r="2.5"/>`).join("");
-    const dots = `<svg class="lead" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${marks.map((m) => `<button class="pt ${m.out ? "out" : ""}" style="left:${(m.px / width) * 100}%;top:${(m.py / height) * 100}%" data-room="${esc(m.r.id)}" aria-label="${esc(`${m.r.name}: ${this._deg(m.v.cur)}, ${this._pct(m.v.hum)}`)}"><b>${m.no}</b></button>`).join("")}`;
-    const key = `<ul class="key">${marks.map((m) => `<li><button data-room="${esc(m.r.id)}"><b class="no ${m.out ? "out" : ""}">${m.no}</b><span>${esc(m.r.name)}</span><em>${this._deg(m.v.cur)} · ${this._pct(m.v.hum)}</em></button></li>`).join("")}</ul>`;
+    const T = pts.map(([, v]) => v.cur), H = pts.map(([, v]) => v.hum), x0 = Math.floor(Math.min(lim.t0, ...T) * 2 - 1) / 2, x1 = Math.ceil(Math.max(lim.t1, ...T) * 2 + 1) / 2, y0 = Math.max(0, Math.floor((Math.min(lim.h0, ...H) - 2) / 5) * 5), y1 = Math.min(100, Math.ceil((Math.max(lim.h1, ...H) + 2) / 5) * 5);
+    const X = (x) => ((x - x0) / (x1 - x0)) * 100, Y = (y) => 100 - ((y - y0) / (y1 - y0)) * 100, xs = [], ys = [], width = Math.max(200, (this._wrap.clientWidth || 360) - 82), height = 340;
+    const sx = x1 - x0 > 8 ? 2 : x1 - x0 > 4 ? 1 : 0.5, sy = y1 - y0 > 45 ? 10 : 5;
+    for (let x = Math.ceil(x0 / sx) * sx; x <= x1; x += sx) xs.push(x); for (let y = Math.ceil(y0 / sy) * sy; y <= y1; y += sy) ys.push(y);
+    // The dot marks the exact value. Its number sits beside it, wherever nothing is covered.
+    const marks = pts.map(([r, v], i) => ({ r, v, no: i + 1, x: (X(v.cur) / 100) * width, y: (Y(v.hum) / 100) * height, out: v.cur < lim.t0 || v.cur > lim.t1 || v.hum < lim.h0 || v.hum > lim.h1 }));
+    const crowd = (m) => marks.filter((o) => Math.hypot(o.x - m.x, o.y - m.y) < 45).length, placed = [];
+    for (const m of [...marks].sort((a, b) => crowd(b) - crowd(a))) {
+      let best = null;
+      for (const radius of [19, 26, 34, 44, 56]) for (let k = 0; k < 16; k++) {
+        const w = (k * Math.PI) / 8 - Math.PI / 4, lx = m.x + Math.cos(w) * radius, ly = m.y + Math.sin(w) * radius; if (lx < 12 || ly < 12 || lx > width - 12 || ly > height - 12) continue;
+        let cost = radius;
+        for (const o of marks) if (Math.hypot(o.x - lx, o.y - ly) < 18) cost += 200;
+        for (const q of placed) { if (Math.hypot(q.lx - lx, q.ly - ly) < 24) cost += 300; if (crosses(m.x, m.y, lx, ly, q.x, q.y, q.lx, q.ly)) cost += 120; }
+        for (const o of marks) if (o !== m && Math.hypot(o.x - m.x, o.y - m.y) > 3 && nearLine(o.x, o.y, m.x, m.y, lx, ly) < 6) cost += 80;
+        if (!best || cost < best.cost) best = { cost, lx, ly };
+      }
+      Object.assign(m, best || { lx: m.x, ly: m.y }); placed.push(m);
+    }
+    const pc = (v, all) => `${((v / all) * 100).toFixed(2)}%`, sel = marks.find((m) => m.r.id === this._pick);
+    const guides = sel ? `<i class="gx" style="left:${pc(sel.x, width)};top:${pc(sel.y, height)}"></i><i class="gy" style="top:${pc(sel.y, height)};width:${pc(sel.x, width)}"></i><span class="gv x" style="left:${pc(sel.x, width)}">${this._n(sel.v.cur, 1)}°</span><span class="gv y" style="top:${pc(sel.y, height)}">${this._pct(sel.v.hum)}</span>` : "";
+    const dots = `<svg class="lead p" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${xs.map((x) => `<path class="gridl" d="M${(X(x) / 100) * width} 0V${height}"/>`).join("")}${ys.map((y) => `<path class="gridl" d="M0 ${(Y(y) / 100) * height}H${width}"/>`).join("")}${marks.map((m) => `<path class="to" d="M${m.x.toFixed(1)} ${m.y.toFixed(1)}L${m.lx.toFixed(1)} ${m.ly.toFixed(1)}"/>`).join("")}</svg>${guides}${marks.map((m) => `<i class="exact ${m.out ? "out" : ""} ${m === sel ? "sel" : ""}" style="left:${pc(m.x, width)};top:${pc(m.y, height)}"></i>`).join("")}${marks.map((m) => `<button class="pt" style="left:${pc(m.lx, width)};top:${pc(m.ly, height)}" data-pick="${esc(m.r.id)}" data-key="pt-${m.no}" aria-pressed="${m === sel}" aria-label="${esc(`${m.r.name}: ${this._deg(m.v.cur)}, ${this._pct(m.v.hum)}`)}"><b>${m.no}</b></button>`).join("")}`;
+    const key = `<ul class="key">${marks.map((m) => `<li class="${m === sel ? "sel" : ""}"><button data-room="${esc(m.r.id)}"><b class="no ${m.out ? "out" : ""}">${m.no}</b><span>${esc(m.r.name)}</span><em>${this._deg(m.v.cur)} · ${this._pct(m.v.hum)}</em></button></li>`).join("")}</ul>`;
     const missing = live.filter(([, v]) => v.hum == null).map(([r]) => r.name);
-    return `${head}<p class="sub">${t.comfortSub}</p><div class="field"><div class="zone" style="left:${X(lim.t0)}%;right:${100 - X(lim.t1)}%;top:${Y(lim.h1)}%;bottom:${100 - Y(lim.h0)}%"></div>${ys.map((y) => `<span class="y" style="top:${Y(y)}%">${y} %</span>`).join("")}${xs.map((x) => `<span class="x" style="left:${X(x)}%">${x}°</span>`).join("")}${dots}</div>${key}${missing.length ? `<p class="hint">${esc(t.comfortMissing(missing.join(", ")))}</p>` : ""}</section>`;
+    return `${head}<p class="sub">${t.comfortSub}</p><div class="field"><div class="zone" style="left:${X(lim.t0)}%;right:${100 - X(lim.t1)}%;top:${Y(lim.h1)}%;bottom:${100 - Y(lim.h0)}%"></div>${ys.map((y) => `<span class="y" style="top:${Y(y)}%">${y} %</span>`).join("")}${xs.filter((x) => sx >= 1 || Number.isInteger(x)).map((x) => `<span class="x" style="left:${X(x)}%">${x}°</span>`).join("")}${dots}</div>${key}${missing.length ? `<p class="hint">${esc(t.comfortMissing(missing.join(", ")))}</p>` : ""}</section>`;
   }
 
   /* ---------- actions ---------- */
@@ -729,6 +753,7 @@ class BoschSmartHomeClimateCard extends Base {
     else if (d.range) { this._range = Number(d.range); this._loadHistory(); this._draw(); }
     else if (d.act === "notes") { this._allNotes = !this._allNotes; this._draw(); }
     else if (d.act === "back") { const id = this._room; this._room = null; this._draw(); this._wrap.querySelector(`[data-key="r-${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); this._wrap.querySelector(`[data-key="r-${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" }); }
+    else if (d.pick) { this._pick = this._pick === d.pick ? null : d.pick; this._draw(); }
     else if (d.room) { this._room = d.room; this._draw(); if (this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" }); this._wrap.querySelector("[data-act=back]")?.focus({ preventScroll: true }); }
     else if (d.step) this._setTarget(d.id, Number(d.step));
     else if (d.mode) this._call("climate", "set_hvac_mode", { entity_id: this._room, hvac_mode: d.mode });

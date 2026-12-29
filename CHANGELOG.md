@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Behaglichkeitsdiagramm: kleine Punkte sitzen genau auf dem Messwert, die Nummer steht daneben. Antippen zeigt Temperatur und Feuchte an den Achsen
+- Feinere Skala und Hilfslinien
+- Abweichung vom Soll: Zeiten mit offenem Fenster zählen nicht mehr mit, weil Bosch das Soll dann automatisch absenkt
+- Ignorierte Kontakte erscheinen auch nicht mehr unter „Türen und Fenster“
+
 ## 0.3.0
 
 - Fußbodenheizung: Statt „Heizt gerade“ und Heizanteil zeigt die Karte, wie gut Räume ihre Solltemperatur halten
