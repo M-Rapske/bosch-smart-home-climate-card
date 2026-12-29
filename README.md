@@ -45,6 +45,7 @@ type: custom:bosch-smart-home-climate-card
 | `view` | `rooms` | Startansicht: `rooms` oder `analysis` |
 | `entity` | – | Nur diesen Raum zeigen, z. B. `climate.wohnzimmer` |
 | `exclude` | – | Liste von `climate`-Entitäten, die nicht erscheinen sollen |
+| `ignore_contacts` | – | Liste von Kontakten, die nicht als Fenster zählen, z. B. Zimmertüren |
 | `temp_min`, `temp_max` | `19`, `23` | Zielbereich Temperatur in °C |
 | `humidity_min`, `humidity_max` | `40`, `60` | Zielbereich Feuchte in % |
 
@@ -68,7 +69,7 @@ Batteriestand und Signalstärke sind in der Integration ab Werk deaktiviert, die
 
 - **Räume zuordnen:** Weise Fensterkontakten, Thermostaten und Twinguards in Home Assistant Bereiche zu. Sonst ordnet die Karte nur nach dem Raumnamen im Gerätenamen zu.
 - **Schimmelgrenze:** Berechnet aus Temperatur und Feuchte. Unter diesem Wert erreicht die Luft an einer Fläche 80 % Feuchte. Die Wandtemperatur misst Bosch nicht.
-- **Heizanteil ist kein Verbrauch:** Er zeigt, wie lange ein Raum Wärme angefordert hat, nicht wie viel Energie er brauchte.
+- **Heizanteil ist kein Verbrauch:** Er zeigt, wie lange ein Raum Wärme angefordert hat, nicht wie viel Energie er brauchte. Meldet dein Heizsystem keine Anforderung, bleibt der Wert bei 0.
 - **Auskühlen** hängt auch vom Wetter ab. Vergleiche Räume im selben Zeitraum.
 - **Luftreinheit** ist ein Bosch-Wert und kein CO₂-Messwert.
 - **Solltemperatur:** Mehrere schnelle Tipps werden zu einem Befehl zusammengefasst. Bei „Aus“ und beim schnellen Aufheizen nimmt Bosch keinen Wert an.
@@ -91,7 +92,7 @@ Heating, humidity and air quality for **Bosch Smart Home** in one card, made for
 type: custom:bosch-smart-home-climate-card
 ```
 
-Options: `title`, `view` (`rooms` or `analysis`), `entity` (show one room), `exclude` (list of climate entities), `temp_min`/`temp_max` (19/23), `humidity_min`/`humidity_max` (40/60).
+Options: `title`, `view` (`rooms` or `analysis`), `entity` (show one room), `exclude` (list of climate entities), `ignore_contacts` (contacts that are not windows, e.g. interior doors), `temp_min`/`temp_max` (19/23), `humidity_min`/`humidity_max` (40/60).
 
 **Good to know**
 

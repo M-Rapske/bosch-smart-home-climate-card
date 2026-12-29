@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- Verlaufskurven und Hinweise aus dem Verlauf erscheinen jetzt sofort nach dem Öffnen
+- Behaglichkeitsdiagramm mit Nummern und Liste, damit ähnliche Räume lesbar bleiben
+- Auskühlen wird auch berechnet, wenn oft gelüftet und selten geheizt wird
+- Heizanteil: kleine Werte mit Nachkommastelle, Räume ohne Anforderung zusammengefasst
+- Kontakte in Bereichen ohne Thermostat werden nicht mehr als „nicht zugeordnet“ gemeldet
+- Neue Option `ignore_contacts`, zum Beispiel für Zimmertüren
+- „Kein Zeitplan aktiv“ steht nur noch in den Raumdetails
+
 ## 0.1.0
 
 Erste Version: Raumübersicht mit Steuerung, Hinweise, Raumdetails mit Verlauf, Analyse über alle Räume. Deutsch und Englisch.

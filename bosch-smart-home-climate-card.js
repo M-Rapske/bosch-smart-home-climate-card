@@ -1,5 +1,5 @@
 /*! Bosch Smart Home Climate Card | MIT | for https://github.com/tschamm/boschshc-hass */
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const CARD_TYPE = "bosch-smart-home-climate-card";
 const DOMAIN = "bosch_shc";
 const HOUR = 3600e3, MIN = 60e3;
@@ -47,13 +47,14 @@ const TEXT = {
     behaviour: "Heizverhalten", heatShare: "Heizung aktiv", valveAvg: "Ventil im Mittel", warmUp: "Aufheizen", coolDown: "Auskühlen", reached: "Soll erreicht", perHour: "°C/Std.", noRate: "zu wenig Daten",
     airing: "Gelüftet", airingNone: "In diesem Zeitraum wurde nicht gelüftet.", airingEffect: (w, k) => `${w} g/m³ Wasser, ${k}`, airGood: "Hat viel Feuchte entfernt", airOk: "Hat etwas Feuchte entfernt", airBad: "Kaum Wirkung auf die Feuchte",
     devices: "Geräte", settings: "Einstellungen", signal: "Signal", batteryLow: "Batterie schwach",
-    comfortTitle: "Behaglichkeit auf einen Blick", comfortSub: "Jeder Punkt ist ein Raum. Im grünen Bereich ist es angenehm und das Schimmelrisiko geringer.", comfortNone: "Dafür braucht mindestens ein Raum einen Feuchtesensor (Raumthermostat oder Twinguard).",
+    comfortTitle: "Behaglichkeit auf einen Blick", comfortSub: "Jede Nummer ist ein Raum. Im grünen Bereich ist es angenehm und das Schimmelrisiko geringer.", comfortNone: "Dafür braucht mindestens ein Raum einen Feuchtesensor (Raumthermostat oder Twinguard).",
     comfortMissing: (r) => `Ohne Feuchtewert: ${r}`,
     rank: "Wo die Heizung arbeitet", rankSub: "Anteil der Zeit, in der der Raum Wärme angefordert hat",
+    noHeat: (r) => `Keine Anforderung: ${r}`, calm: "Bosch meldet in diesem Zeitraum fast keine Wärmeanforderung. Lief die Heizung trotzdem, kommt dieser Wert von deinem Heizsystem nicht an.",
     compare: "Räume im Vergleich", compareSub: "Kühlt ein Raum deutlich schneller aus als die anderen, verliert er mehr Wärme.", room: "Raum", avg: "Mittel",
     system: "Anlage", circuit: "Heizkreis", dhw: "Warmwasser", ecoT: "Eco", comfortT: "Komfort",
     dur: (m) => (m < 60 ? `${m} Min.` : m < 2880 ? `${Math.floor(m / 60)} Std.${m % 60 && m < 600 ? ` ${m % 60} Min.` : ""}` : `${Math.round(m / 1440)} Tagen`),
-    unassigned: (n) => (n === 1 ? "1 Fensterkontakt ist keinem Raum zugeordnet." : `${n} Fensterkontakte sind keinem Raum zugeordnet.`), unassignedHint: "Weise ihm in Home Assistant einen Bereich zu, dann erscheint er hier.",
+    unassigned: (n) => (n === 1 ? "1 Fensterkontakt ist keinem Raum zugeordnet." : `${n} Fensterkontakte sind keinem Raum zugeordnet.`), unassignedHint: "Ein Bereich in Home Assistant ordnet Kontakte dem richtigen Raum zu.",
     failed: "Bosch hat die Änderung nicht angenommen.",
     n: {
       windowHeat: ["Fenster offen, Heizung läuft", (d, v) => `Seit ${d} offen${v == null ? "" : `, Ventil bei ${v}`}. Schließe das Fenster oder schalte die Heizung aus.`],
@@ -72,7 +73,7 @@ const TEXT = {
       battery: ["Batterie schwach", (name) => name],
       offline: ["Nicht erreichbar", (name) => name],
     },
-    form: { title: "Titel", view: "Startansicht", entity: "Nur diesen Raum zeigen", exclude: "Räume ausblenden", temp_min: "Zielbereich Temperatur ab", temp_max: "Zielbereich Temperatur bis", humidity_min: "Zielbereich Feuchte ab", humidity_max: "Zielbereich Feuchte bis" },
+    form: { title: "Titel", view: "Startansicht", entity: "Nur diesen Raum zeigen", exclude: "Räume ausblenden", ignore_contacts: "Kontakte ignorieren (z. B. Zimmertüren)", temp_min: "Zielbereich Temperatur ab", temp_max: "Zielbereich Temperatur bis", humidity_min: "Zielbereich Feuchte ab", humidity_max: "Zielbereich Feuchte bis" },
   },
   en: {
     title: "Room climate", rooms: "Rooms", analysis: "Analysis", view: "View", loading: "Loading rooms …",
@@ -94,13 +95,14 @@ const TEXT = {
     behaviour: "Heating behaviour", heatShare: "Heating active", valveAvg: "Average valve", warmUp: "Warming up", coolDown: "Cooling down", reached: "Target reached", perHour: "°C/h", noRate: "not enough data",
     airing: "Aired", airingNone: "No airing in this period.", airingEffect: (w, k) => `${w} g/m³ water, ${k}`, airGood: "Removed a lot of moisture", airOk: "Removed some moisture", airBad: "Hardly any effect on moisture",
     devices: "Devices", settings: "Settings", signal: "Signal", batteryLow: "Battery low",
-    comfortTitle: "Comfort at a glance", comfortSub: "Each dot is a room. The green area is comfortable and less prone to mould.", comfortNone: "At least one room needs a humidity sensor for this (room thermostat or Twinguard).",
+    comfortTitle: "Comfort at a glance", comfortSub: "Each number is a room. The green area is comfortable and less prone to mould.", comfortNone: "At least one room needs a humidity sensor for this (room thermostat or Twinguard).",
     comfortMissing: (r) => `No humidity reading: ${r}`,
     rank: "Where the heating works", rankSub: "Share of time the room called for heat",
+    noHeat: (r) => `No request: ${r}`, calm: "Bosch reports almost no call for heat in this period. If your heating was running, your system does not report this value.",
     compare: "Rooms compared", compareSub: "A room that cools down much faster than the others loses more heat.", room: "Room", avg: "Average",
     system: "System", circuit: "Heating circuit", dhw: "Hot water", ecoT: "Eco", comfortT: "Comfort",
     dur: (m) => (m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h${m % 60 && m < 600 ? ` ${m % 60} min` : ""}` : `${Math.round(m / 1440)} days`),
-    unassigned: (n) => (n === 1 ? "1 window contact has no room." : `${n} window contacts have no room.`), unassignedHint: "Assign an area in Home Assistant and it will show up here.",
+    unassigned: (n) => (n === 1 ? "1 window contact has no room." : `${n} window contacts have no room.`), unassignedHint: "Assigning an area in Home Assistant puts contacts into the right room.",
     failed: "Bosch did not accept the change.",
     n: {
       windowHeat: ["Window open, heating on", (d, v) => `Open for ${d}${v == null ? "" : `, valve at ${v}`}. Close the window or turn the heating off.`],
@@ -119,7 +121,7 @@ const TEXT = {
       battery: ["Battery low", (name) => name],
       offline: ["Unreachable", (name) => name],
     },
-    form: { title: "Title", view: "Start view", entity: "Show only this room", exclude: "Hide rooms", temp_min: "Target range temperature from", temp_max: "Target range temperature to", humidity_min: "Target range humidity from", humidity_max: "Target range humidity to" },
+    form: { title: "Title", view: "Start view", entity: "Show only this room", exclude: "Hide rooms", ignore_contacts: "Ignore contacts (e.g. interior doors)", temp_min: "Target range temperature from", temp_max: "Target range temperature to", humidity_min: "Target range humidity from", humidity_max: "Target range humidity to" },
   },
 };
 const textFor = (lang) => (String(lang || "en").toLowerCase().startsWith("de") ? TEXT.de : TEXT.en);
@@ -166,7 +168,6 @@ function thin(s, a, b, buckets) {
 export function analyse(h, a, b) {
   const { temp, target, heat, valve, hum, windows } = h, day = [a, b];
   const airing = merge(windows.flatMap((s) => spans(s, ...day)), 3 * MIN);
-  const touches = (x, y) => airing.some(([s, e]) => s < y + 10 * MIN && e > x - 20 * MIN);
   const heating = merge(spans(heat, ...day), 10 * MIN), idle = [];
   let cursor = heat.length ? Math.max(a, heat[0][0]) : b;
   for (const [s, e] of heating) { if (s > cursor) idle.push([cursor, s]); cursor = Math.max(cursor, e); }
@@ -180,11 +181,17 @@ export function analyse(h, a, b) {
     const start = part[0][1], top = part.reduce((m, p) => (p[1] > m[1] ? p : m)), d = (top[0] - s) / HOUR;
     if (top[1] - start >= 0.5 && d >= 0.3) up.push((top[1] - start) / d);
   }
-  for (const [s, e] of idle) {
-    if (e - s < 2 * HOUR || touches(s, e)) continue;
-    const part = between(temp, s, e).filter((p) => p[1] != null); if (part.length < 2) continue;
-    const top = part.reduce((m, p) => (p[1] >= m[1] ? p : m)), low = part.filter((p) => p[0] > top[0]).reduce((m, p) => (!m || p[1] < m[1] ? p : m), null);
-    if (low && top[1] - low[1] >= 0.4 && low[0] - top[0] >= HOUR) down.push((top[1] - low[1]) / ((low[0] - top[0]) / HOUR));
+  // Cooling is measured in stretches of up to 8 hours without heating, leaving out airing and the hour after it.
+  for (const [from, to] of idle) {
+    const parts = []; let c = from;
+    for (const [x, y] of airing) { if (y < c || x > to) continue; if (x > c) parts.push([c, x]); c = Math.max(c, y + HOUR); }
+    if (c < to) parts.push([c, to]);
+    for (const [x, y] of parts) for (let s = x; s < y; s += 8 * HOUR) {
+      const e = Math.min(y, s + 8 * HOUR); if (e - s < 2 * HOUR) continue;
+      const part = between(temp, s, e).filter((p) => p[1] != null); if (part.length < 2) continue;
+      const top = part.reduce((m, p) => (p[1] >= m[1] ? p : m)), low = part.filter((p) => p[0] > top[0]).reduce((m, p) => (!m || p[1] < m[1] ? p : m), null);
+      if (low && top[1] - low[1] >= 0.3 && low[0] - top[0] >= HOUR) down.push((top[1] - low[1]) / ((low[0] - top[0]) / HOUR));
+    }
   }
   const ok = temp.length && target.length ? combine([temp, target], ([t, s]) => (t == null || s == null ? null : t >= s - 0.5 ? 1 : 0)) : [];
   const values = between(temp, a, b).map((p) => p[1]).filter((v) => v != null);
@@ -198,7 +205,7 @@ export function analyse(h, a, b) {
 }
 
 /* ---------- rooms from the Home Assistant registry ---------- */
-export function buildModel(hass) {
+export function buildModel(hass, ignored = new Set()) {
   const devices = new Map(), rooms = [], circuits = [], dhw = [], stray = [];
   let summary = null;
   for (const [id, e] of Object.entries(hass.entities || {})) {
@@ -209,7 +216,7 @@ export function buildModel(hass) {
     dev.area ||= e.area_id || null; dev.list.push({ id, tk, domain });
     if (domain === "climate") r.climate = id;
     else if (domain === "valve") r.valve = id;
-    else if (domain === "binary_sensor") { if (tk) r[tk] = id; else if (dc === "battery") r.battery = id; else if (dc === "window" || dc === "door") r.contact = id; }
+    else if (domain === "binary_sensor") { if (tk) r[tk] = id; else if (dc === "battery") r.battery = id; else if ((dc === "window" || dc === "door") && !ignored.has(id)) r.contact = id; }
     else if (domain === "sensor") { if (tk === "open_windows_doors") summary = id; else if (tk && !["temperature", "humidity"].includes(tk)) r[tk] = id; else if (dc === "temperature") r.temp = id; else if (dc === "humidity") r.hum = id; }
     else if (SETTINGS.has(tk)) (r.settings ||= []).push(id);
   }
@@ -227,7 +234,7 @@ export function buildModel(hass) {
     const same = d.area ? rooms.filter((x) => x.area === d.area) : [];
     let room = same.length === 1 ? same[0] : byName(same.length ? same : d.area ? [] : rooms, d.name);
     if (!room) {
-      if (r.contact && !thermo) { stray.push(d); continue; }
+      if (r.contact && !thermo) { if (!d.area) stray.push(d); continue; }
       if (same.length || (!d.area && !thermo && !twin)) continue;
       room = { id: `area:${d.area || d.id}`, name: hass.areas?.[d.area]?.name || d.name, area: d.area, climate: null, main: null, devices: [] };
       rooms.push(room);
@@ -289,7 +296,7 @@ button.note:hover b { text-decoration:underline; } .note b { display:block; font
 .step output { min-width:52px; text-align:center; line-height:1.15; font-variant-numeric:tabular-nums; } .step output small { display:block; font-size:11px; color:var(--muted); } .step output b { font-weight:600; font-size:15px; } .step.wait b { opacity:.55; }
 .vals { display:flex; flex-wrap:wrap; gap:4px 14px; padding:12px 16px 0; font-size:13px; } .vals span { display:inline-flex; align-items:center; gap:5px; } .vals .i { width:16px; height:16px; color:var(--muted); } .vals .warn .i { color:var(--medium); } .vals .bad .i { color:var(--bad); }
 .nexts { padding:4px 16px 0; font-size:13px; color:var(--muted); }
-.spark { height:44px; margin-top:auto; padding-top:10px; } .spark svg { display:block; width:100%; height:34px; }
+.pad { height:14px; } .spark { height:44px; margin-top:auto; padding-top:10px; } .spark svg { display:block; width:100%; height:34px; }
 svg.p { overflow:visible; } svg.p path { fill:none; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; }
 .l-temp { stroke:var(--heat); stroke-width:2; } .l-target { stroke:var(--ink); stroke-width:1.5; stroke-dasharray:5 4; opacity:.65; } .l-hum { stroke:var(--water); stroke-width:2; } .l-valve { stroke:var(--heat); stroke-width:2; } .l-pur { stroke:var(--airc); stroke-width:2; }
 .b-heat { fill:var(--heat); opacity:.13; } .b-win { fill:var(--water); opacity:.32; } .b-ok { fill:var(--good); opacity:.1; } .gridl { stroke:var(--line); stroke-width:1; }
@@ -311,15 +318,17 @@ dl { margin:8px 0 0; } dl div { display:flex; justify-content:space-between; gap
 .list { margin:8px 0 0; padding:0; list-style:none; } .list li { border-top:1px solid var(--line); } .list li:first-child { border-top:0; }
 .row { display:flex; align-items:center; gap:12px; width:100%; min-height:48px; padding:8px 0; border:0; background:none; text-align:left; } .row > span:first-child { flex:1; min-width:0; } .row b { display:block; font-weight:600; overflow-wrap:anywhere; } .row small { display:block; font-size:13px; color:var(--muted); } .row em { font-style:normal; text-align:right; } button.row:hover b { text-decoration:underline; } .row .i { color:var(--muted); }
 .sw { flex:none; position:relative; width:42px; height:24px; border-radius:12px; background:color-mix(in srgb,var(--ink) 25%,transparent); transition:background .15s; } .sw::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .15s; } [aria-checked=true] .sw { background:var(--accent); } [aria-checked=true] .sw::after { transform:translateX(18px); }
-.field { position:relative; height:300px; margin:14px 0 26px 38px; border:1px solid var(--line); border-radius:4px; } .field .zone { position:absolute; background:color-mix(in srgb,var(--good) 16%,transparent); border:1px solid color-mix(in srgb,var(--good) 55%,transparent); border-radius:4px; }
+.field { position:relative; height:282px; margin:14px 0 30px 38px; border:1px solid var(--line); border-radius:4px; } .field .zone { position:absolute; background:color-mix(in srgb,var(--good) 16%,transparent); border:1px solid color-mix(in srgb,var(--good) 55%,transparent); border-radius:4px; }
 .field .x { position:absolute; top:calc(100% + 6px); transform:translateX(-50%); font-size:12px; color:var(--muted); white-space:nowrap; }
-.pt { position:absolute; width:44px; height:44px; margin:-22px; padding:0; border:0; border-radius:50%; background:none; } .pt::before { content:""; position:absolute; inset:16px; border-radius:50%; background:var(--good); box-shadow:0 0 0 2px var(--surface); } .pt.out::before { background:var(--medium); border-radius:3px; } .pt:hover::before { inset:14px; }
-.lb { position:absolute; transform:translateY(-50%); font-size:12px; font-weight:600; line-height:16px; white-space:nowrap; pointer-events:none; text-shadow:0 0 3px var(--surface),0 0 3px var(--surface); } .lb.l { transform:translate(-100%,-50%); }
+.lead { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; } .lead path { stroke:var(--muted); fill:none; } .lead circle { fill:var(--muted); }
+.pt { position:absolute; display:grid; place-items:center; width:32px; height:32px; margin:-16px; padding:0; border:0; border-radius:50%; background:none; }
+.pt b,.no { display:grid; place-items:center; width:23px; height:23px; border-radius:50%; background:var(--good); color:var(--surface); font-size:12px; font-weight:700; line-height:1; } .pt b { box-shadow:0 0 0 1.5px var(--surface); } .pt.out b,.no.out { background:var(--medium); border-radius:6px; }
+.key { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); gap:0 28px; margin:0; padding:0; list-style:none; } .key button { display:flex; align-items:center; gap:10px; width:100%; min-height:40px; padding:4px 0; border:0; background:none; text-align:left; } .key button:hover span { text-decoration:underline; } .no { flex:none; } .key span { flex:1; min-width:0; overflow-wrap:anywhere; } .key em { font-style:normal; color:var(--muted); font-variant-numeric:tabular-nums; }
 .bar { display:grid; grid-template-columns:minmax(80px,30%) 1fr 48px; gap:12px; align-items:center; width:100%; min-height:40px; padding:0; border:0; background:none; text-align:left; } .bar:hover span:first-child { text-decoration:underline; } .bar span:first-child { overflow-wrap:anywhere; line-height:1.25; } .bar i { display:block; height:12px; border-radius:0 4px 4px 0; background:var(--heat); min-width:2px; } .bar b { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
 .scroll { overflow-x:auto; margin-top:8px; } table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; } th { font-size:13px; font-weight:400; color:var(--muted); text-align:right; vertical-align:bottom; padding:6px 0 6px 12px; } td { padding:9px 0 9px 12px; border-top:1px solid var(--line); text-align:right; white-space:nowrap; } th:first-child,td:first-child { padding-left:0; text-align:left; white-space:normal; overflow-wrap:break-word; } td small { color:var(--muted); }
 .msg { padding:48px 20px; text-align:center; color:var(--muted); } .msg b { display:block; color:var(--ink); font-size:16px; }
 .toast { position:sticky; bottom:12px; z-index:3; width:fit-content; max-width:calc(100% - 24px); margin:0 auto 12px; padding:10px 16px; border-radius:20px; background:var(--ink); color:var(--surface); }
-@container (max-width:480px) { .wrap { padding:16px; } .facts { grid-template-columns:1fr 1fr; } .field { height:270px; } .control .big { font-size:44px; } table { font-size:13px; } th { font-size:12px; } td,th { padding-left:6px; } }
+@container (max-width:480px) { .wrap { padding:16px; } .facts { grid-template-columns:1fr 1fr; } .control .big { font-size:44px; } table { font-size:13px; } th { font-size:12px; } td,th { padding-left:6px; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 `;
 
@@ -335,6 +344,7 @@ class BoschSmartHomeClimateCard extends Base {
     return {
       schema: [{ name: "title", selector: { text: {} } }, { name: "view", selector: { select: { mode: "dropdown", options: [{ value: "rooms", label: t.rooms }, { value: "analysis", label: t.analysis }] } } },
         { name: "entity", selector: climate }, { name: "exclude", selector: { entity: { multiple: true, ...climate.entity } } },
+        { name: "ignore_contacts", selector: { entity: { multiple: true, filter: { integration: DOMAIN, domain: "binary_sensor", device_class: ["door", "window"] } } } },
         { name: "", type: "grid", schema: [number("temp_min", "°C"), number("temp_max", "°C"), number("humidity_min", "%"), number("humidity_max", "%")] }],
       computeLabel: (item) => t.form[item.name],
     };
@@ -355,7 +365,7 @@ class BoschSmartHomeClimateCard extends Base {
   setConfig(config) {
     if (!config || typeof config !== "object") throw new Error("Invalid configuration");
     for (const key of ["temp_min", "temp_max", "humidity_min", "humidity_max"]) if (config[key] != null && num(config[key]) == null) throw new Error(`${key} must be a number`);
-    if (config.exclude != null && !Array.isArray(config.exclude)) throw new Error("exclude must be a list");
+    for (const key of ["exclude", "ignore_contacts"]) if (config[key] != null && !Array.isArray(config[key])) throw new Error(`${key} must be a list`);
     this._config = config; this._view = config.view === "analysis" ? "analysis" : "rooms"; this._room = config.entity || null; this._registry = null;
     this._draw();
   }
@@ -366,7 +376,7 @@ class BoschSmartHomeClimateCard extends Base {
     this._schedule(); this._loadHistory();
   }
   get hass() { return this._hass; }
-  connectedCallback() { this._timer = setInterval(() => { if (!document.hidden) { this._loadHistory(); this._schedule(); } }, MIN); this._schedule(); }
+  connectedCallback() { this._timer = setInterval(() => { if (!document.hidden) { this._loadHistory(); this._schedule(); } }, MIN); this._schedule(); this._loadHistory(); }
   disconnectedCallback() { clearInterval(this._timer); }
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 12, min_columns: 6 }; }
@@ -377,6 +387,8 @@ class BoschSmartHomeClimateCard extends Base {
   _n(v, digits = 0) { return new Intl.NumberFormat(this._lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v); }
   _deg(v, d = 1) { return v == null ? "–" : `${this._n(v, d)} °C`; }
   _pct(v) { return v == null ? "–" : `${this._n(Math.round(v))} %`; }
+  _rate(v) { return v < 0.1 ? this._n(v, 2) : this._n(v, 1); }
+  _share(v) { const p = v * 100; return p > 0 && p < 0.1 ? `< ${this._n(0.1, 1)} %` : `${this._n(p, p > 0 && p < 10 ? 1 : 0)} %`; }
   _signed(v, d = 1) { const r = Number(v.toFixed(d)); return `${r > 0 ? "+" : r < 0 ? "−" : ""}${this._n(Math.abs(r), d)}`; }
   _time(ms, day = false) {
     const f = this._hass.locale?.time_format, hour12 = f === "12" ? true : f === "24" ? false : undefined;
@@ -391,7 +403,7 @@ class BoschSmartHomeClimateCard extends Base {
 
   _model() {
     if (!this._registry) {
-      const m = buildModel(this._hass), hide = new Set(this._config.exclude || []);
+      const m = buildModel(this._hass, new Set(this._config.ignore_contacts || [])), hide = new Set(this._config.exclude || []);
       m.rooms = m.rooms.filter((r) => !hide.has(r.climate)); this._registry = m;
       this._watch = [m.summary, ...m.rooms.flatMap((r) => [r.main, ...r.devices]), ...m.circuits, ...m.dhw].flatMap((d) => (d?.list ? d.list.map((x) => x.id) : d ? [d] : []));
     }
@@ -421,9 +433,10 @@ class BoschSmartHomeClimateCard extends Base {
   }
 
   /* ---------- history ---------- */
-  async _loadHistory() {
-    if (!this._hass?.callWS || !this.isConnected) return;
-    const range = this._range, slot = (this._history[range] ||= {}), age = Date.now() - (slot.loaded || 0);
+  /** Tiles and findings always need the last 24 hours, whatever range is selected. */
+  _loadHistory() { if (this._hass?.callWS && this.isConnected) new Set([24, this._range]).forEach((range) => this._load(range)); }
+  async _load(range) {
+    const slot = (this._history[range] ||= {}), age = Date.now() - (slot.loaded || 0);
     if (slot.busy || age < (slot.error ? MIN : range === 24 ? 5 * MIN : 30 * MIN)) return;
     const { rooms } = this._model(); if (!rooms.length) return;
     const full = [], slim = [];
@@ -505,9 +518,9 @@ class BoschSmartHomeClimateCard extends Base {
     if (v.preset === "eco") return ["", s.eco];
     return v.cur != null && v.target != null && Math.abs(v.cur - v.target) <= 0.5 ? ["ok", s.reached, "check"] : ["", s.idle];
   }
-  _nextText(v) {
+  _nextText(v, full = true) {
     if (v.off || v.mode === "off" || !v.c) return "";
-    if (v.mode === "heat") return this.t.manual;
+    if (v.mode === "heat") return full ? this.t.manual : "";
     const parts = [];
     if (v.override) parts.push(this.t.override);
     if (v.next?.at) parts.push(this.t.next(this._time(v.next.at, new Date(v.next.at).toDateString() !== new Date().toDateString()), this._deg(v.next.value)));
@@ -568,13 +581,13 @@ class BoschSmartHomeClimateCard extends Base {
     return parts;
   }
   _tile(room, v) {
-    const t = this.t, [cls, text, ico] = this._status(room, v), next = this._nextText(v), vals = [], p = this._past(room, 24);
+    const t = this.t, [cls, text, ico] = this._status(room, v), next = this._nextText(v, false), vals = [], p = this._past(room, 24);
     if (v.hum != null) vals.push(["drop", this._pct(v.hum), t.humidity, v.hum > v.lim.h1 ? "warn" : ""]);
     if (v.valve != null) vals.push(["valve", this._pct(v.valve), t.valve, ""]);
     if (v.air.all) vals.push(["air", t[v.air.all], t.airQ, v.air.all === "medium" ? "warn" : v.air.all]);
     return `<article class="room"><button class="open" data-room="${esc(room.id)}" data-key="r-${esc(room.id)}"><span class="rname">${esc(room.name)}</span><span class="rstate ${cls}">${ico ? icon(ico) : ""}${esc(text)}</span></button>
       <div class="now"><div class="big">${v.cur == null ? "–" : this._n(v.cur, 1)}<small> °C</small></div>${room.climate ? this._stepper(room, v) : ""}</div>
-      ${vals.length ? `<div class="vals">${vals.map(([i, a, b, c]) => `<span class="${c}">${icon(i)}${b} ${a}</span>`).join("")}</div>` : ""}${next ? `<div class="nexts">${esc(next)}</div>` : ""}<div class="spark">${p ? this._spark(p) : ""}</div></article>`;
+      ${vals.length ? `<div class="vals">${vals.map(([i, a, b, c]) => `<span class="${c}">${icon(i)}${b} ${a}</span>`).join("")}</div>` : ""}${next ? `<div class="nexts">${esc(next)}</div>` : ""}${this._history[24]?.rooms && !(p && this._spark(p)) ? `<div class="pad"></div>` : `<div class="spark">${p ? this._spark(p) : ""}</div>`}</article>`;
   }
   _path(s, a, b, lo, hi, step) {
     let d = "", pen = false, last = null; const hold = (b - a) / 140, X = (x) => (((x - a) / (b - a)) * 1000).toFixed(1), Y = (y) => (100 - ((y - lo) / (hi - lo)) * 100).toFixed(1);
@@ -612,8 +625,8 @@ class BoschSmartHomeClimateCard extends Base {
       cols.push(`<section><h3>${t.air}</h3><p class="sub">${t.airHint}</p><dl><div><dt>${t.temperature}</dt>${rate(v.air.temp, this._deg(this._value(r.temp)))}</div><div><dt>${t.humidity}</dt>${rate(v.air.hum, this._pct(this._value(r.hum)))}</div><div><dt>${t.purity}</dt>${rate(v.air.pur, v.purity == null ? "" : `${this._n(v.purity)} ppm`)}</div>${says && !["OK", "unknown", "unavailable", ""].includes(says) ? `<div><dt>${t.says}</dt><dd>${esc(says.charAt(0) + says.slice(1).replace(/_/g, " ").toLowerCase())}</dd></div>` : ""}</dl></section>`);
     }
     if (v.moist) cols.push(`<section><h3>${t.moisture}</h3><dl><div><dt>${t.abs}</dt><dd>${this._n(v.moist.abs, 1)} g/m³</dd></div><div><dt>${t.dew}</dt><dd>${this._deg(v.moist.dew)}</dd></div><div><dt>${t.wall}</dt><dd>${this._deg(v.moist.wall)}</dd></div>${v.floor != null ? `<div><dt>${t.floor}</dt><dd>${this._deg(v.floor)}</dd></div>` : ""}</dl><p class="hint">${t.wallText(this._deg(v.moist.wall))}</p></section>`);
-    if (p && room.climate) { const s = p.stats, rate = (x, sign) => (x == null ? `<small>${t.noRate}</small>` : `${sign}${this._n(x, 1)} ${t.perHour}`);
-      cols.push(`<section><h3>${t.behaviour}</h3><dl><div><dt>${t.heatShare}</dt><dd>${this._pct(s.share == null ? null : s.share * 100)}</dd></div>${s.valve != null ? `<div><dt>${t.valveAvg}</dt><dd>${this._pct(s.valve)}</dd></div>` : ""}<div><dt>${t.reached}</dt><dd>${this._pct(s.reached == null ? null : s.reached * 100)}</dd></div><div><dt>${t.warmUp}</dt><dd>${rate(s.up, "+")}</dd></div><div><dt>${t.coolDown}</dt><dd>${rate(s.down, "−")}</dd></div></dl></section>`); }
+    if (p && room.climate) { const s = p.stats, rate = (x, sign) => (x == null ? `<small>${t.noRate}</small>` : `${sign}${this._rate(x)} ${t.perHour}`);
+      cols.push(`<section><h3>${t.behaviour}</h3><dl><div><dt>${t.heatShare}</dt><dd>${s.share == null ? "–" : this._share(s.share)}</dd></div>${s.valve != null ? `<div><dt>${t.valveAvg}</dt><dd>${this._pct(s.valve)}</dd></div>` : ""}<div><dt>${t.reached}</dt><dd>${this._pct(s.reached == null ? null : s.reached * 100)}</dd></div><div><dt>${t.warmUp}</dt><dd>${rate(s.up, "+")}</dd></div><div><dt>${t.coolDown}</dt><dd>${rate(s.down, "−")}</dd></div></dl></section>`); }
     if (p && room.contacts.length) cols.push(`<section><h3>${t.airing}</h3>${this._airing(p.stats.airing)}</section>`);
     parts.push(["cols", `<div class="cols">${cols.join("")}</div>`]);
     parts.push(["devs", this._devices(room)]);
@@ -668,10 +681,11 @@ class BoschSmartHomeClimateCard extends Base {
   _drawAnalysis(live) {
     const t = this.t, parts = [["comfort", this._comfort(live)]], heated = live.filter(([r]) => r.climate).map(([r]) => [r, this._past(r)]).filter(([, p]) => p), any = heated.length;
     if (!any) { parts.push(["rank", `<section><div class="sechead"><h3>${t.rank}</h3>${this._rangeSeg()}</div><p class="sub">${this._historyState()}</p></section>`]); return parts; }
-    const rank = heated.filter(([, p]) => p.stats.share != null).sort((a, b) => b[1].stats.share - a[1].stats.share), top = Math.max(0.01, ...rank.map(([, p]) => p.stats.share));
-    parts.push(["rank", `<section><div class="sechead"><div><h3>${t.rank}</h3><p class="sub">${t.rankSub}</p></div>${this._rangeSeg()}</div>${rank.map(([r, p]) => `<button class="bar" data-room="${esc(r.id)}"><span>${esc(r.name)}</span><i style="width:${(p.stats.share / top) * 100}%"></i><b>${this._pct(p.stats.share * 100)}</b></button>`).join("")}</section>`]);
-    const cell = (x, f) => (x == null ? "<small>–</small>" : f(x));
-    parts.push(["compare", `<section><h3>${t.compare}</h3><p class="sub">${t.compareSub}</p><div class="scroll"><table><thead><tr><th scope="col">${t.room}</th><th scope="col">${t.warmUp}<br>${t.perHour}</th><th scope="col">${t.coolDown}<br>${t.perHour}</th><th scope="col">${t.reached}</th><th scope="col">${t.humidity}</th></tr></thead><tbody>${heated.map(([r, p]) => `<tr><td>${esc(r.name)}</td><td>${cell(p.stats.up, (x) => `+${this._n(x, 1)}`)}</td><td>${cell(p.stats.down, (x) => `−${this._n(x, 1)}`)}</td><td>${cell(p.stats.reached, (x) => this._pct(x * 100))}</td><td>${cell(p.stats.hum, (x) => this._pct(x))}</td></tr>`).join("")}</tbody></table></div></section>`]);
+    const shares = heated.filter(([, p]) => p.stats.share != null).sort((a, b) => b[1].stats.share - a[1].stats.share), rank = shares.filter(([, p]) => p.stats.share >= 0.0005), none = shares.filter(([, p]) => p.stats.share < 0.0005).map(([r]) => r.name);
+    const top = Math.max(0.1, ...rank.map(([, p]) => p.stats.share)), calm = shares.length && shares.every(([, p]) => p.stats.share < 0.02);
+    parts.push(["rank", `<section><div class="sechead"><div><h3>${t.rank}</h3><p class="sub">${t.rankSub}</p></div>${this._rangeSeg()}</div>${rank.map(([r, p]) => `<button class="bar" data-room="${esc(r.id)}"><span>${esc(r.name)}</span><i style="width:${(p.stats.share / top) * 100}%"></i><b>${this._share(p.stats.share)}</b></button>`).join("")}${none.length ? `<p class="hint">${esc(t.noHeat(none.join(", ")))}</p>` : ""}${calm ? `<p class="hint">${t.calm}</p>` : ""}</section>`]);
+    const cols = [[`${t.warmUp}<br>${t.perHour}`, (s) => s.up, (x) => `+${this._rate(x)}`], [`${t.coolDown}<br>${t.perHour}`, (s) => s.down, (x) => `−${this._rate(x)}`], [t.reached, (s) => s.reached, (x) => this._pct(x * 100)], [t.humidity, (s) => s.hum, (x) => this._pct(x)]].filter(([, get]) => heated.some(([, p]) => get(p.stats) != null));
+    if (cols.length) parts.push(["compare", `<section><h3>${t.compare}</h3>${heated.some(([, p]) => p.stats.down != null) ? `<p class="sub">${t.compareSub}</p>` : ""}<div class="scroll"><table><thead><tr><th scope="col">${t.room}</th>${cols.map(([h]) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${heated.map(([r, p]) => `<tr><td>${esc(r.name)}</td>${cols.map(([, get, show]) => { const x = get(p.stats); return `<td>${x == null ? "<small>–</small>" : show(x)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></section>`]);
     if (live.some(([r]) => r.contacts.length)) { const all = live.flatMap(([r]) => (this._past(r)?.stats.airing || []).map((e) => ({ ...e, room: r.name }))).sort((a, b) => b.start - a.start); parts.push(["airing", `<section><h3>${t.airing}</h3>${this._airing(all, 8)}</section>`]); }
     return parts;
   }
@@ -679,16 +693,19 @@ class BoschSmartHomeClimateCard extends Base {
     const t = this.t, lim = this._lim(), pts = live.filter(([, v]) => v.cur != null && v.hum != null), head = `<section><h3>${t.comfortTitle}</h3>`;
     if (!pts.length) return `${head}<p class="sub">${t.comfortNone}</p></section>`;
     const T = pts.map(([, v]) => v.cur), H = pts.map(([, v]) => v.hum), x0 = Math.floor(Math.min(lim.t0 - 2, ...T.map((x) => x - 1))), x1 = Math.ceil(Math.max(lim.t1 + 2, ...T.map((x) => x + 1))), y0 = Math.floor(Math.min(lim.h0 - 10, ...H.map((x) => x - 4)) / 10) * 10, y1 = Math.ceil(Math.max(lim.h1 + 10, ...H.map((x) => x + 4)) / 10) * 10;
-    const X = (x) => ((x - x0) / (x1 - x0)) * 100, Y = (y) => 100 - ((y - y0) / (y1 - y0)) * 100, xs = [], ys = [], width = this._wrap.clientWidth || 360, used = pts.map(([q, v]) => ({ id: q.id, a: X(v.cur) - 3, b: X(v.cur) + 3, y: Y(v.hum) }));
+    const X = (x) => ((x - x0) / (x1 - x0)) * 100, Y = (y) => 100 - ((y - y0) / (y1 - y0)) * 100, xs = [], ys = [], width = Math.max(200, (this._wrap.clientWidth || 360) - 70), height = 280;
     for (let x = x0 + 1; x < x1; x += x1 - x0 > 9 ? 2 : 1) xs.push(x); for (let y = y0; y <= y1; y += 10) ys.push(y);
-    const dots = [...pts].sort((a, b) => b[1].hum - a[1].hum).map(([r, v]) => {
-      const x = X(v.cur), left = x > 62, size = Math.min(60, (r.name.length * 7 * 100) / width), a = left ? x - 4 - size : x + 4, b = a + size; let y = Y(v.hum);
-      while (used.some((u) => u.id !== r.id && u.a < b && u.b > a && Math.abs(u.y - y) < 6)) y += 1; // labels move down until they are free
-      used.push({ a, b, y });
-      const out = v.cur < lim.t0 || v.cur > lim.t1 || v.hum < lim.h0 || v.hum > lim.h1;
-      return `<button class="pt ${out ? "out" : ""}" style="left:${x}%;top:${Y(v.hum)}%" data-room="${esc(r.id)}" title="${esc(`${r.name}: ${this._deg(v.cur)}, ${this._pct(v.hum)}`)}" aria-label="${esc(`${r.name}: ${this._deg(v.cur)}, ${this._pct(v.hum)}`)}"></button><span class="lb ${left ? "l" : ""}" style="left:calc(${x}% ${left ? "-" : "+"} 11px);top:${y}%">${esc(r.name)}</span>`; }).join("");
+    const marks = pts.map(([r, v], i) => ({ r, v, no: i + 1, px: (X(v.cur) / 100) * width + i * 0.01, py: (Y(v.hum) / 100) * height, out: v.cur < lim.t0 || v.cur > lim.t1 || v.hum < lim.h0 || v.hum > lim.h1 }));
+    for (const m of marks) { m.ox = m.px; m.oy = m.py; }
+    for (let round = 0; round < 120; round++) for (const a of marks) for (const b of marks) { // rooms with similar values move apart until every number is readable
+      if (a.no >= b.no) continue; const dx = b.px - a.px, dy = b.py - a.py, d = Math.hypot(dx, dy) || 0.01; if (d >= 25) continue;
+      const f = (25 - d) / 2 / d; a.px -= dx * f; a.py -= dy * f; b.px += dx * f; b.py += dy * f; }
+    for (const m of marks) { m.px = clamp(m.px, 13, width - 13); m.py = clamp(m.py, 13, height - 13); }
+    const lines = marks.filter((m) => Math.hypot(m.px - m.ox, m.py - m.oy) > 13).map((m) => `<path d="M${m.ox} ${m.oy}L${m.px} ${m.py}"/><circle cx="${m.ox}" cy="${m.oy}" r="2.5"/>`).join("");
+    const dots = `<svg class="lead" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${marks.map((m) => `<button class="pt ${m.out ? "out" : ""}" style="left:${(m.px / width) * 100}%;top:${(m.py / height) * 100}%" data-room="${esc(m.r.id)}" aria-label="${esc(`${m.r.name}: ${this._deg(m.v.cur)}, ${this._pct(m.v.hum)}`)}"><b>${m.no}</b></button>`).join("")}`;
+    const key = `<ul class="key">${marks.map((m) => `<li><button data-room="${esc(m.r.id)}"><b class="no ${m.out ? "out" : ""}">${m.no}</b><span>${esc(m.r.name)}</span><em>${this._deg(m.v.cur)} · ${this._pct(m.v.hum)}</em></button></li>`).join("")}</ul>`;
     const missing = live.filter(([, v]) => v.hum == null).map(([r]) => r.name);
-    return `${head}<p class="sub">${t.comfortSub}</p><div class="field"><div class="zone" style="left:${X(lim.t0)}%;right:${100 - X(lim.t1)}%;top:${Y(lim.h1)}%;bottom:${100 - Y(lim.h0)}%"></div>${ys.map((y) => `<span class="y" style="top:${Y(y)}%">${y} %</span>`).join("")}${xs.map((x) => `<span class="x" style="left:${X(x)}%">${x}°</span>`).join("")}${dots}</div>${missing.length ? `<p class="hint">${esc(t.comfortMissing(missing.join(", ")))}</p>` : ""}</section>`;
+    return `${head}<p class="sub">${t.comfortSub}</p><div class="field"><div class="zone" style="left:${X(lim.t0)}%;right:${100 - X(lim.t1)}%;top:${Y(lim.h1)}%;bottom:${100 - Y(lim.h0)}%"></div>${ys.map((y) => `<span class="y" style="top:${Y(y)}%">${y} %</span>`).join("")}${xs.map((x) => `<span class="x" style="left:${X(x)}%">${x}°</span>`).join("")}${dots}</div>${key}${missing.length ? `<p class="hint">${esc(t.comfortMissing(missing.join(", ")))}</p>` : ""}</section>`;
   }
 
   /* ---------- actions ---------- */
