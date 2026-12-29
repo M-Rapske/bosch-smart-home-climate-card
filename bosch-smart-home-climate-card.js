@@ -1,5 +1,5 @@
 /*! Bosch Smart Home Climate Card | MIT | for https://github.com/tschamm/boschshc-hass */
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const CARD_TYPE = "bosch-smart-home-climate-card";
 const DOMAIN = "bosch_shc";
 const HOUR = 3600e3, MIN = 60e3;
@@ -34,6 +34,9 @@ const TEXT = {
     mostHumid: "Feuchtester Raum", worstAir: "Luft laut Twinguard", good: "Gut", medium: "Mäßig", bad: "Schlecht", unknown: "Unbekannt",
     notes: "Das fällt auf", moreNotes: (n) => `${n} weitere anzeigen`, fewer: "Weniger anzeigen", allFine: "Gerade fällt nichts auf",
     target: "Soll", warmer: "Wärmer", colder: "Kälter", humidity: "Feuchte", valve: "Ventil", airQ: "Luft", actual: "Ist", purity: "Luftreinheit", temperature: "Temperatur",
+    above: "Wärmer als eingestellt", below: "Kälter als eingestellt", onTarget: "Temperatur erreicht", dev: "Zum Soll", swing: "Schwankung", rates: "Aufheizen und Auskühlen",
+    floorInfo: (r) => `Räume ohne Heizkörperventil, zum Beispiel mit Fußbodenheizung, zeigen keinen Heizanteil. Bosch meldet dort nicht zuverlässig, ob geheizt wird: ${r}`,
+    compareInfo: "Mittlere Abweichung vom Soll und übliche Schwankung ohne kurze Ausreißer",
     st: { offline: "Nicht erreichbar", off: "Heizung aus", window: "Fenster offen", boost: "Schnelles Aufheizen", heating: "Heizt", cooling: "Kühlt", reached: "Temperatur erreicht", idle: "Heizung ruht", eco: "Abgesenkt", sensor: "Nur Messwerte" },
     eta: (t, time) => `Heizt, ${t} etwa um ${time}`,
     next: (time, t) => `Ab ${time}: ${t}`, manual: "Kein Zeitplan aktiv", override: "Weicht vom Zeitplan ab", vent: "Nachhaltiges Lüften aktiv",
@@ -50,7 +53,6 @@ const TEXT = {
     comfortTitle: "Behaglichkeit auf einen Blick", comfortSub: "Jede Nummer ist ein Raum. Im grünen Bereich ist es angenehm und das Schimmelrisiko geringer.", comfortNone: "Dafür braucht mindestens ein Raum einen Feuchtesensor (Raumthermostat oder Twinguard).",
     comfortMissing: (r) => `Ohne Feuchtewert: ${r}`,
     rank: "Wo die Heizung arbeitet", rankSub: "Anteil der Zeit, in der der Raum Wärme angefordert hat",
-    noHeat: (r) => `Keine Anforderung: ${r}`, calm: "Bosch meldet in diesem Zeitraum fast keine Wärmeanforderung. Lief die Heizung trotzdem, kommt dieser Wert von deinem Heizsystem nicht an.",
     compare: "Räume im Vergleich", compareSub: "Kühlt ein Raum deutlich schneller aus als die anderen, verliert er mehr Wärme.", room: "Raum", avg: "Mittel",
     system: "Anlage", circuit: "Heizkreis", dhw: "Warmwasser", ecoT: "Eco", comfortT: "Komfort",
     dur: (m) => (m < 60 ? `${m} Min.` : m < 2880 ? `${Math.floor(m / 60)} Std.${m % 60 && m < 600 ? ` ${m % 60} Min.` : ""}` : `${Math.round(m / 1440)} Tagen`),
@@ -68,6 +70,7 @@ const TEXT = {
       airMedium: ["Luft ist verbraucht", (p) => `Twinguard meldet ${p}. Lüfte in der nächsten Zeit.`],
       airBad: ["Schlechte Luft", (p) => `Twinguard meldet ${p}. Lüfte jetzt.`],
       hotOpen: ["Zu warm, Ventil trotzdem offen", (a, b, v) => `${a} statt ${b}, Ventil bei ${v}. Vielleicht schließt das Ventil nicht richtig.`],
+      floorWarm: ["Dauerhaft wärmer als eingestellt", (d) => `Im Mittel ${d} über dem Soll in 24 Stunden. Kommt die Wärme nicht von Sonne oder Nachbarräumen, prüfe den Heizkreis dieses Raums. Sind viele Räume zu warm, kann eine niedrigere Vorlauftemperatur Energie sparen.`],
       freeHeat: ["Wärmer als eingestellt", (a, b) => `${a} statt ${b}, die Heizung ruht. Die Wärme kommt von Sonne, Geräten oder Nachbarräumen.`],
       gap: ["Zwei Messwerte passen nicht zusammen", (a, b) => `Heizungsregler ${a}, Twinguard ${b}. Das Thermostat sitzt nah am Heizkörper, der Twinguard oben. Der „Offset“ kann das ausgleichen.`],
       battery: ["Batterie schwach", (name) => name],
@@ -82,6 +85,9 @@ const TEXT = {
     mostHumid: "Most humid room", worstAir: "Air, per Twinguard", good: "Good", medium: "Fair", bad: "Poor", unknown: "Unknown",
     notes: "Worth a look", moreNotes: (n) => `Show ${n} more`, fewer: "Show fewer", allFine: "Nothing stands out right now",
     target: "Target", warmer: "Warmer", colder: "Colder", humidity: "Humidity", valve: "Valve", airQ: "Air", actual: "Actual", purity: "Air purity", temperature: "Temperature",
+    above: "Warmer than set", below: "Colder than set", onTarget: "Target reached", dev: "vs. target", swing: "Variation", rates: "Warming up and cooling down",
+    floorInfo: (r) => `Rooms without a radiator valve, such as those with floor heating, show no heating share. Bosch does not reliably report heating there: ${r}`,
+    compareInfo: "Average difference from target and usual variation without short outliers",
     st: { offline: "Unreachable", off: "Heating off", window: "Window open", boost: "Boost heating", heating: "Heating", cooling: "Cooling", reached: "Target reached", idle: "Heating idle", eco: "Set back", sensor: "Readings only" },
     eta: (t, time) => `Heating, ${t} at about ${time}`,
     next: (time, t) => `From ${time}: ${t}`, manual: "No schedule active", override: "Differs from schedule", vent: "Sustained ventilation active",
@@ -98,7 +104,6 @@ const TEXT = {
     comfortTitle: "Comfort at a glance", comfortSub: "Each number is a room. The green area is comfortable and less prone to mould.", comfortNone: "At least one room needs a humidity sensor for this (room thermostat or Twinguard).",
     comfortMissing: (r) => `No humidity reading: ${r}`,
     rank: "Where the heating works", rankSub: "Share of time the room called for heat",
-    noHeat: (r) => `No request: ${r}`, calm: "Bosch reports almost no call for heat in this period. If your heating was running, your system does not report this value.",
     compare: "Rooms compared", compareSub: "A room that cools down much faster than the others loses more heat.", room: "Room", avg: "Average",
     system: "System", circuit: "Heating circuit", dhw: "Hot water", ecoT: "Eco", comfortT: "Comfort",
     dur: (m) => (m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h${m % 60 && m < 600 ? ` ${m % 60} min` : ""}` : `${Math.round(m / 1440)} days`),
@@ -116,6 +121,7 @@ const TEXT = {
       airMedium: ["Stale air", (p) => `Twinguard reports ${p}. Air the room soon.`],
       airBad: ["Poor air", (p) => `Twinguard reports ${p}. Air the room now.`],
       hotOpen: ["Too warm, valve still open", (a, b, v) => `${a} instead of ${b}, valve at ${v}. The valve may not close properly.`],
+      floorWarm: ["Constantly warmer than set", (d) => `${d} above target on average over 24 hours. If the warmth is not from sun or neighbouring rooms, check this room's heating circuit. If many rooms are too warm, a lower supply temperature can save energy.`],
       freeHeat: ["Warmer than set", (a, b) => `${a} instead of ${b}, heating is idle. The warmth comes from sun, appliances or neighbouring rooms.`],
       gap: ["Two readings do not match", (a, b) => `Heating control ${a}, Twinguard ${b}. The thermostat sits near the radiator, the Twinguard up high. “Offset” can correct this.`],
       battery: ["Battery low", (name) => name],
@@ -194,13 +200,15 @@ export function analyse(h, a, b) {
     }
   }
   const ok = temp.length && target.length ? combine([temp, target], ([t, s]) => (t == null || s == null ? null : t >= s - 0.5 ? 1 : 0)) : [];
+  const diff = temp.length && target.length ? combine([temp, target], ([t, s]) => (t == null || s == null ? null : t - s)) : [];
+  const hourly = []; for (let x = a; x <= b; x += HOUR / 2) { const v = at(temp, x); if (v != null) hourly.push(v); } hourly.sort((x, y) => x - y);
   const values = between(temp, a, b).map((p) => p[1]).filter((v) => v != null);
   const events = airing.filter(([s, e]) => e < b && e - s >= 3 * MIN).map(([s, e]) => {
     const before = moisture(at(temp, s), at(hum, s)), after = moisture(at(temp, e + 5 * MIN), at(hum, e + 5 * MIN));
     const low = between(temp, s, e + 10 * MIN).map((p) => p[1]).filter((v) => v != null);
     return { start: s, end: e, water: before && after ? after.abs - before.abs : null, cooled: low.length ? Math.min(...low) - low[0] : null };
   }).reverse();
-  return { share: heat.length ? average(heat, a, b) : null, valve: average(valve, a, b), temp: average(temp, a, b), min: values.length ? Math.min(...values) : null, max: values.length ? Math.max(...values) : null,
+  return { dev: average(diff, a, b), swing: hourly.length > 5 ? hourly[Math.floor(hourly.length * 0.95)] - hourly[Math.floor(hourly.length * 0.05)] : null, share: heat.length ? average(heat, a, b) : null, valve: average(valve, a, b), temp: average(temp, a, b), min: values.length ? Math.min(...values) : null, max: values.length ? Math.max(...values) : null,
     hum: average(hum, a, b), reached: average(ok, a, b), up: median(up), down: median(down), airing: events, spans: airing, heating };
 }
 
@@ -245,6 +253,7 @@ export function buildModel(hass, ignored = new Set()) {
     const pick = (test) => room.devices.filter(test), all = room.devices;
     room.twin = pick((d) => d.r.air_quality || d.r.purity)[0] || null;
     room.valves = pick((d) => d.r.valve || d.r.valve_tappet);
+    room.floor = Boolean(room.climate) && !room.valves.length;
     room.contacts = pick((d) => d.r.contact);
     room.wall = all.find((d) => d.r.hum && d !== room.twin && !d.r.valve) || null;
     room.humId = room.wall?.r.hum || room.twin?.r.hum || null;
@@ -481,6 +490,7 @@ class BoschSmartHomeClimateCard extends Base {
         if (before != null && v.cur - before < 0.3 && valve >= 80 && (average(p.heat, from, p.end) ?? 0) > 0.95) add("warn", "thermo", "notWarm", this._deg(v.cur), this._deg(v.target));
       }
       if (v.cur >= v.target + 1 && v.valve >= 20) add("warn", "valve", "hotOpen", this._deg(v.cur), this._deg(v.target), this._pct(v.valve));
+      else if (room.floor) { if (p && p.end - (p.temp[0]?.[0] ?? p.end) > 12 * HOUR && p.stats.dev >= 1.5 && v.cur >= v.target + 1) add("info", "thermo", "floorWarm", this._deg(p.stats.dev)); }
       else if (v.cur >= v.target + 2 && !v.heating && v.cur > v.lim.t1) add("info", "thermo", "freeHeat", this._deg(v.cur), this._deg(v.target));
     }
     for (const d of room.valves) { const s = norm(this._state(d.r.valve_tappet_state)?.state); if (VALVE_ERRORS.has(s)) add("bad", "valve", "motor", d.name, this._text(d.r.valve_tappet_state)); }
@@ -516,6 +526,7 @@ class BoschSmartHomeClimateCard extends Base {
       return ["heat", h && h < 6 ? this.t.eta(this._deg(v.target), this._time(Date.now() + h * HOUR)) : s.heating, "flame"];
     }
     if (v.preset === "eco") return ["", s.eco];
+    if (room.floor && v.cur != null && v.target != null && Math.abs(v.cur - v.target) > 0.5) return ["", v.cur > v.target ? this.t.above : this.t.below];
     return v.cur != null && v.target != null && Math.abs(v.cur - v.target) <= 0.5 ? ["ok", s.reached, "check"] : ["", s.idle];
   }
   _nextText(v, full = true) {
@@ -567,7 +578,8 @@ class BoschSmartHomeClimateCard extends Base {
 
   _drawHome(live, m) {
     const t = this.t, heated = live.filter(([r]) => r.climate), hot = heated.filter(([, v]) => v.heating), facts = [];
-    if (heated.length) facts.push([t.heatingNow, t.of(hot.length, t.roomsWord(heated.length)), hot.map(([r]) => r.name).join(", ")]);
+    if (heated.length && heated.every(([r]) => r.floor) || heated.filter(([r]) => r.floor).length > heated.length / 2) { const ok = heated.filter(([, v]) => v.cur != null && v.target != null && v.cur >= v.target - 0.5), cold = heated.filter(([, v]) => v.cur != null && v.target != null && v.cur < v.target - 0.5); facts.push([t.onTarget, t.of(ok.length, t.roomsWord(heated.length)), cold.map(([r]) => r.name).join(", ") && `${t.below}: ${cold.map(([r]) => r.name).join(", ")}`]); }
+    else if (heated.length) facts.push([t.heatingNow, t.of(hot.length, t.roomsWord(heated.length)), hot.map(([r]) => r.name).join(", ")]);
     const sum = this._state(m.summary), names = !gone(sum) ? ["open_doors", "open_windows", "open_others"].flatMap((k) => sum.attributes[k] || []) : live.flatMap(([, v]) => v.open.map((d) => d.name));
     if (!gone(sum) || live.some(([r]) => r.contacts.some((d) => !gone(this._state(d.r.contact))))) facts.push([t.openWindows, names.length ? t.open(names.length) : t.allClosed, names.join(", ")]);
     const wet = live.filter(([, v]) => v.hum != null).sort((a, b) => b[1].hum - a[1].hum)[0]; if (wet) facts.push([t.mostHumid, this._pct(wet[1].hum), wet[0].name]);
@@ -626,7 +638,8 @@ class BoschSmartHomeClimateCard extends Base {
     }
     if (v.moist) cols.push(`<section><h3>${t.moisture}</h3><dl><div><dt>${t.abs}</dt><dd>${this._n(v.moist.abs, 1)} g/m³</dd></div><div><dt>${t.dew}</dt><dd>${this._deg(v.moist.dew)}</dd></div><div><dt>${t.wall}</dt><dd>${this._deg(v.moist.wall)}</dd></div>${v.floor != null ? `<div><dt>${t.floor}</dt><dd>${this._deg(v.floor)}</dd></div>` : ""}</dl><p class="hint">${t.wallText(this._deg(v.moist.wall))}</p></section>`);
     if (p && room.climate) { const s = p.stats, rate = (x, sign) => (x == null ? `<small>${t.noRate}</small>` : `${sign}${this._rate(x)} ${t.perHour}`);
-      cols.push(`<section><h3>${t.behaviour}</h3><dl><div><dt>${t.heatShare}</dt><dd>${s.share == null ? "–" : this._share(s.share)}</dd></div>${s.valve != null ? `<div><dt>${t.valveAvg}</dt><dd>${this._pct(s.valve)}</dd></div>` : ""}<div><dt>${t.reached}</dt><dd>${this._pct(s.reached == null ? null : s.reached * 100)}</dd></div><div><dt>${t.warmUp}</dt><dd>${rate(s.up, "+")}</dd></div><div><dt>${t.coolDown}</dt><dd>${rate(s.down, "−")}</dd></div></dl></section>`); }
+      const hold = `<div><dt>${t.avg}</dt><dd>${this._deg(s.temp)}</dd></div>${s.dev != null ? `<div><dt>${t.dev}</dt><dd>${this._signed(s.dev)} °C</dd></div>` : ""}${s.swing != null ? `<div><dt>${t.swing}</dt><dd>${this._deg(s.swing)}</dd></div>` : ""}<div><dt>${t.reached}</dt><dd>${this._pct(s.reached == null ? null : s.reached * 100)}</dd></div>`;
+      cols.push(room.floor ? `<section><h3>${t.behaviour}</h3><dl>${hold}</dl></section>` : `<section><h3>${t.behaviour}</h3><dl>${hold}<div><dt>${t.heatShare}</dt><dd>${s.share == null ? "–" : this._share(s.share)}</dd></div>${s.valve != null ? `<div><dt>${t.valveAvg}</dt><dd>${this._pct(s.valve)}</dd></div>` : ""}<div><dt>${t.warmUp}</dt><dd>${rate(s.up, "+")}</dd></div><div><dt>${t.coolDown}</dt><dd>${rate(s.down, "−")}</dd></div></dl></section>`); }
     if (p && room.contacts.length) cols.push(`<section><h3>${t.airing}</h3>${this._airing(p.stats.airing)}</section>`);
     parts.push(["cols", `<div class="cols">${cols.join("")}</div>`]);
     parts.push(["devs", this._devices(room)]);
@@ -666,7 +679,7 @@ class BoschSmartHomeClimateCard extends Base {
     if (p.purity.some((x) => x[1] != null)) { const s = thin(p.purity, a, b, n), r = this._scale([s], 50, 600); r[0] = Math.max(0, r[0]); plot(t.purity, "ppm", 90, r, ticks(r, r[1] - r[0] > 1500 ? 1000 : 500), `${win}<path class="l-pur" d="${this._path(s, a, b, ...r)}"/>`); }
     const xs = [], d = new Date(a); d.setMinutes(0, 0, 0); d.setHours(0); const step = this._range > 24 ? 24 : 6;
     for (; d < b; d.setHours(d.getHours() + step)) { const q = (d - a) / (b - a); if (q > 0.05 && q < 0.96) xs.push(`<span style="left:${q * 100}%">${step === 24 ? new Intl.DateTimeFormat(this._lang, { weekday: "short" }).format(d) : this._time(d)}</span>`); }
-    return `<section>${head}<div class="legend"><span><i class="k"></i>${t.actual}</span>${target.length ? `<span><i class="k t"></i>${t.target}</span><span><i class="k h"></i>${t.legendHeat}</span>` : ""}${room.contacts.length ? `<span><i class="k w"></i>${t.legendWindow}</span>` : ""}</div><div class="charts" data-chart="${esc(room.id)}"><p class="read">${this._summary(p)}</p>${plots.join("")}<div class="xs">${xs.join("")}</div></div></section>`;
+    return `<section>${head}<div class="legend"><span><i class="k"></i>${t.actual}</span>${target.length ? `<span><i class="k t"></i>${t.target}</span>${p.stats.heating.length ? `<span><i class="k h"></i>${t.legendHeat}</span>` : ""}` : ""}${room.contacts.length ? `<span><i class="k w"></i>${t.legendWindow}</span>` : ""}</div><div class="charts" data-chart="${esc(room.id)}"><p class="read">${this._summary(p)}</p>${plots.join("")}<div class="xs">${xs.join("")}</div></div></section>`;
   }
   _summary(p) { return `${this.t.avg} <b>${this._deg(p.stats.temp)}</b>, min. <b>${this._deg(p.stats.min)}</b>, max. <b>${this._deg(p.stats.max)}</b>`; }
   _hover(e) {
@@ -681,11 +694,12 @@ class BoschSmartHomeClimateCard extends Base {
   _drawAnalysis(live) {
     const t = this.t, parts = [["comfort", this._comfort(live)]], heated = live.filter(([r]) => r.climate).map(([r]) => [r, this._past(r)]).filter(([, p]) => p), any = heated.length;
     if (!any) { parts.push(["rank", `<section><div class="sechead"><h3>${t.rank}</h3>${this._rangeSeg()}</div><p class="sub">${this._historyState()}</p></section>`]); return parts; }
-    const shares = heated.filter(([, p]) => p.stats.share != null).sort((a, b) => b[1].stats.share - a[1].stats.share), rank = shares.filter(([, p]) => p.stats.share >= 0.0005), none = shares.filter(([, p]) => p.stats.share < 0.0005).map(([r]) => r.name);
-    const top = Math.max(0.1, ...rank.map(([, p]) => p.stats.share)), calm = shares.length && shares.every(([, p]) => p.stats.share < 0.02);
-    parts.push(["rank", `<section><div class="sechead"><div><h3>${t.rank}</h3><p class="sub">${t.rankSub}</p></div>${this._rangeSeg()}</div>${rank.map(([r, p]) => `<button class="bar" data-room="${esc(r.id)}"><span>${esc(r.name)}</span><i style="width:${(p.stats.share / top) * 100}%"></i><b>${this._share(p.stats.share)}</b></button>`).join("")}${none.length ? `<p class="hint">${esc(t.noHeat(none.join(", ")))}</p>` : ""}${calm ? `<p class="hint">${t.calm}</p>` : ""}</section>`]);
-    const cols = [[`${t.warmUp}<br>${t.perHour}`, (s) => s.up, (x) => `+${this._rate(x)}`], [`${t.coolDown}<br>${t.perHour}`, (s) => s.down, (x) => `−${this._rate(x)}`], [t.reached, (s) => s.reached, (x) => this._pct(x * 100)], [t.humidity, (s) => s.hum, (x) => this._pct(x)]].filter(([, get]) => heated.some(([, p]) => get(p.stats) != null));
-    if (cols.length) parts.push(["compare", `<section><h3>${t.compare}</h3>${heated.some(([, p]) => p.stats.down != null) ? `<p class="sub">${t.compareSub}</p>` : ""}<div class="scroll"><table><thead><tr><th scope="col">${t.room}</th>${cols.map(([h]) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${heated.map(([r, p]) => `<tr><td>${esc(r.name)}</td>${cols.map(([, get, show]) => { const x = get(p.stats); return `<td>${x == null ? "<small>–</small>" : show(x)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></section>`]);
+    const table = (rows, all) => { const cols = all.filter(([, get]) => rows.some(([, p]) => get(p.stats) != null)); return `<div class="scroll"><table><thead><tr><th scope="col">${t.room}</th>${cols.map(([h]) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map(([r, p]) => `<tr><td>${esc(r.name)}</td>${cols.map(([, get, show]) => { const x = get(p.stats); return `<td>${x == null ? "<small>–</small>" : show(x)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`; };
+    parts.push(["compare", `<section><div class="sechead"><div><h3>${t.compare}</h3><p class="sub">${t.compareInfo}</p></div>${this._rangeSeg()}</div>${table(heated, [[`${t.avg}<br>°C`, (s) => s.temp, (x) => this._n(x, 1)], [`${t.dev}<br>°C`, (s) => s.dev, (x) => this._signed(x)], [`${t.swing}<br>°C`, (s) => s.swing, (x) => this._n(x, 1)], [`${t.humidity}<br>%`, (s) => s.hum, (x) => this._n(x)]])}</section>`]);
+    const rads = heated.filter(([r]) => !r.floor), floors = heated.filter(([r]) => r.floor).map(([r]) => r.name), shares = rads.filter(([, p]) => p.stats.share != null).sort((a, b) => b[1].stats.share - a[1].stats.share), top = Math.max(0.1, ...shares.map(([, p]) => p.stats.share));
+    parts.push(["rank", `${shares.length ? `<section><h3>${t.rank}</h3><p class="sub">${t.rankSub}</p>${shares.map(([r, p]) => `<button class="bar" data-room="${esc(r.id)}"><span>${esc(r.name)}</span><i style="width:${(p.stats.share / top) * 100}%"></i><b>${this._share(p.stats.share)}</b></button>`).join("")}</section>` : ""}${floors.length ? `<p class="hint">${esc(t.floorInfo(floors.join(", ")))}</p>` : ""}`]);
+    const rated = rads.filter(([, p]) => p.stats.up != null || p.stats.down != null);
+    if (rated.length) parts.push(["rates", `<section><h3>${t.rates}</h3><p class="sub">${t.compareSub}</p>${table(rated, [[`${t.warmUp}<br>${t.perHour}`, (s) => s.up, (x) => `+${this._rate(x)}`], [`${t.coolDown}<br>${t.perHour}`, (s) => s.down, (x) => `−${this._rate(x)}`]])}</section>`]);
     if (live.some(([r]) => r.contacts.length)) { const all = live.flatMap(([r]) => (this._past(r)?.stats.airing || []).map((e) => ({ ...e, room: r.name }))).sort((a, b) => b.start - a.start); parts.push(["airing", `<section><h3>${t.airing}</h3>${this._airing(all, 8)}</section>`]); }
     return parts;
   }

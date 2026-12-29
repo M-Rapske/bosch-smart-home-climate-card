@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Fußbodenheizung: Statt „Heizt gerade“ und Heizanteil zeigt die Karte, wie gut Räume ihre Solltemperatur halten
+- Neuer Vergleich: Mittel, Abweichung vom Soll und Schwankung
+- Neuer Hinweis, wenn ein Raum mit Fußbodenheizung dauerhaft zu warm ist
+
 ## 0.2.0
 
 - Verlaufskurven und Hinweise aus dem Verlauf erscheinen jetzt sofort nach dem Öffnen

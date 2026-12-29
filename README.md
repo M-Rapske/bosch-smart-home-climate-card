@@ -15,7 +15,7 @@ Heizung, Feuchte und Luftqualität für **Bosch Smart Home** in einer Karte. Gem
 - **Räume:** Ist- und Solltemperatur, Feuchte, Ventil, Luftqualität, nächste Schaltzeit und 24-Stunden-Verlauf. Solltemperatur direkt änderbar.
 - **Das fällt auf:** offenes Fenster bei laufender Heizung, Raum wird nicht warm, dauerhaft zu feucht, verbrauchte Luft, Ventilfehler, schwache Batterie und mehr. Das Dringendste steht oben.
 - **Raumdetails:** Betriebsart, schnelles Aufheizen, Verlauf über 24 Stunden oder 7 Tage, Twinguard-Bewertung, Taupunkt und Schimmelgrenze, Lüftungen mit Wirkung, Geräte und Einstellungen.
-- **Analyse:** Behaglichkeit aller Räume, Heizanteil, Aufheizen und Auskühlen im Vergleich.
+- **Analyse:** Behaglichkeit, Abweichung vom Soll und Schwankung aller Räume. Bei Heizkörpern auch Heizanteil, Aufheizen und Auskühlen.
 - Fußbodenheizung, Heizkreise und Warmwasser, soweit vorhanden
 - Hell und dunkel, visueller Editor, Deutsch und Englisch
 
@@ -69,7 +69,8 @@ Batteriestand und Signalstärke sind in der Integration ab Werk deaktiviert, die
 
 - **Räume zuordnen:** Weise Fensterkontakten, Thermostaten und Twinguards in Home Assistant Bereiche zu. Sonst ordnet die Karte nur nach dem Raumnamen im Gerätenamen zu.
 - **Schimmelgrenze:** Berechnet aus Temperatur und Feuchte. Unter diesem Wert erreicht die Luft an einer Fläche 80 % Feuchte. Die Wandtemperatur misst Bosch nicht.
-- **Heizanteil ist kein Verbrauch:** Er zeigt, wie lange ein Raum Wärme angefordert hat, nicht wie viel Energie er brauchte. Meldet dein Heizsystem keine Anforderung, bleibt der Wert bei 0.
+- **Heizanteil ist kein Verbrauch:** Er zeigt, wie lange ein Raum Wärme angefordert hat, nicht wie viel Energie er brauchte. Er erscheint nur bei Räumen mit Heizkörperventil.
+- **Fußbodenheizung:** Bosch meldet dort nicht zuverlässig, ob geheizt wird. Die Karte zeigt stattdessen, wie gut der Raum seine Solltemperatur hält.
 - **Auskühlen** hängt auch vom Wetter ab. Vergleiche Räume im selben Zeitraum.
 - **Luftreinheit** ist ein Bosch-Wert und kein CO₂-Messwert.
 - **Solltemperatur:** Mehrere schnelle Tipps werden zu einem Befehl zusammengefasst. Bei „Aus“ und beim schnellen Aufheizen nimmt Bosch keinen Wert an.
@@ -98,6 +99,7 @@ Options: `title`, `view` (`rooms` or `analysis`), `entity` (show one room), `exc
 
 - Assign areas to window contacts, thermostats and Twinguards in Home Assistant so they land in the right room.
 - The mould limit is calculated from temperature and humidity: on surfaces below it, the air reaches 80 % relative humidity. Bosch does not measure wall temperature.
+- For floor heating Bosch does not reliably report whether it is heating. The card shows how well the room holds its target instead.
 - Heating share is time, not energy use. Cooling down also depends on the weather.
 - Air purity is a Bosch value, not a CO₂ reading.
 
