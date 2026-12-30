@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+- Anleitung mit gleichem Aufbau bei allen drei Karten, auf Deutsch und Englisch, HACS-Suche zuerst
+- Eigenes Logo
+
+Guide with the same structure for all three cards, HACS search first. New logo.
+
 ## 0.5.0
 
 - Neue Sprachen: Niederländisch, Französisch, Italienisch, Spanisch und Polnisch
