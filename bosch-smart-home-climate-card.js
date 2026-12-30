@@ -1,5 +1,5 @@
 /*! Bosch Smart Home Climate Card | MIT | for https://github.com/tschamm/boschshc-hass */
-const VERSION = "0.5.1";
+const VERSION = "0.5.2";
 const CARD_TYPE = "bosch-smart-home-climate-card";
 const DOMAIN = "bosch_shc";
 const HOUR = 3600e3, MIN = 60e3;
@@ -398,6 +398,8 @@ const mean = (list) => { const l = list.filter((v) => v != null); return l.lengt
 const median = (list) => { const l = [...list].sort((a, b) => a - b), m = l.length >> 1; return l.length ? (l.length % 2 ? l[m] : (l[m - 1] + l[m]) / 2) : null; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const norm = (v) => String(v || "").toLowerCase().trim();
+/** Attributes that should be a list. Anything else counts as empty. */
+const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
 const gone = (s) => !s || s.state === "unavailable" || s.state === "unknown";
 
 /* Magnus formula over water, valid for normal room conditions. */
@@ -702,7 +704,7 @@ class BoschSmartHomeClimateCard extends Base {
     const tw = room.twin?.r, zone = this._state(tw?.air_quality)?.attributes.comfort_zone || {}, lim = this._lim();
     return { c, off, mode: off ? null : c?.state, target: off ? null : num(a.temperature), shown: pend?.value ?? num(a.temperature), pending: Boolean(pend), cur, hum, valve, open,
       heating: !off && (a.hvac_action === "heating" || (this._state(main.call_for_heat)?.state === "on" && !["off", "cool"].includes(c?.state))), cooling: a.hvac_action === "cooling",
-      preset: a.preset_mode, presets: a.preset_modes || [], modes: a.hvac_modes || [], min: num(a.min_temp) ?? 5, max: num(a.max_temp) ?? 30, step: num(a.target_temp_step) || 0.5,
+      preset: a.preset_mode, presets: list(a.preset_modes), modes: list(a.hvac_modes), min: num(a.min_temp) ?? 5, max: num(a.max_temp) ?? 30, step: num(a.target_temp_step) || 0.5,
       next: !gone(nextState) && num(nextState.state) != null ? { value: num(nextState.state), at: Number.isFinite(nextAt) && nextAt > Date.now() ? nextAt : null } : null,
       override: this._state(main.schedule_override_active)?.state === "on", vent: this._state(main.ventilation_mode)?.state === "on",
       moist: moisture(cur, hum), floor: this._value(room.floorId), purity: this._value(tw?.purity),
@@ -849,7 +851,7 @@ class BoschSmartHomeClimateCard extends Base {
     const t = this.t, heated = live.filter(([r]) => r.climate), hot = heated.filter(([, v]) => v.heating), facts = [];
     if (heated.length && heated.every(([r]) => r.floor) || heated.filter(([r]) => r.floor).length > heated.length / 2) { const ok = heated.filter(([, v]) => v.cur != null && v.target != null && v.cur >= v.target - 0.5), cold = heated.filter(([, v]) => v.cur != null && v.target != null && v.cur < v.target - 0.5); facts.push([t.onTarget, t.of(ok.length, t.roomsWord(heated.length)), cold.map(([r]) => r.name).join(", ") && `${t.below}: ${cold.map(([r]) => r.name).join(", ")}`]); }
     else if (heated.length) facts.push([t.heatingNow, t.of(hot.length, t.roomsWord(heated.length)), hot.map(([r]) => r.name).join(", ")]);
-    const sum = this._state(m.summary), names = !gone(sum) ? ["open_doors", "open_windows", "open_others"].flatMap((k) => sum.attributes[k] || []).filter((name) => !m.ignoredNames.has(name)) : live.flatMap(([, v]) => v.open.map((d) => d.name));
+    const sum = this._state(m.summary), names = !gone(sum) ? ["open_doors", "open_windows", "open_others"].flatMap((k) => list(sum.attributes[k])).filter((name) => !m.ignoredNames.has(name)) : live.flatMap(([, v]) => v.open.map((d) => d.name));
     if (!gone(sum) || live.some(([r]) => r.contacts.some((d) => !gone(this._state(d.r.contact))))) facts.push([t.openWindows, names.length ? t.open(names.length) : t.allClosed, names.join(", ")]);
     const wet = live.filter(([, v]) => v.hum != null).sort((a, b) => b[1].hum - a[1].hum)[0]; if (wet) facts.push([t.mostHumid, this._pct(wet[1].hum), wet[0].name]);
     const rank = { bad: 0, medium: 1, good: 2 }, air = live.filter(([, v]) => v.air.all).sort((a, b) => rank[a[1].air.all] - rank[b[1].air.all])[0]; if (air) facts.push([t.worstAir, t[air[1].air.all], air[0].name]);
@@ -903,7 +905,7 @@ class BoschSmartHomeClimateCard extends Base {
     const cols = [];
     if (room.twin) {
       const r = room.twin.r, says = this._state(r.air_quality_description)?.state ?? this._state(r.air_quality)?.attributes.rating_description, rate = (k, val) => `<dd><span class="rate"><i class="dot ${k || ""}"></i>${t[k] || t.unknown}</span>${val ? ` <small>${val}</small>` : ""}</dd>`;
-      cols.push(`<section><h3>${t.air}</h3><p class="sub">${t.airHint}</p><dl><div><dt>${t.temperature}</dt>${rate(v.air.temp, this._deg(this._value(r.temp)))}</div><div><dt>${t.humidity}</dt>${rate(v.air.hum, this._pct(this._value(r.hum)))}</div><div><dt>${t.purity}</dt>${rate(v.air.pur, v.purity == null ? "" : `${this._n(v.purity)} ppm`)}</div>${says && !["OK", "unknown", "unavailable", ""].includes(says) ? `<div><dt>${t.says}</dt><dd>${esc(says.charAt(0) + says.slice(1).replace(/_/g, " ").toLowerCase())}</dd></div>` : ""}</dl></section>`);
+      cols.push(`<section><h3>${t.air}</h3><p class="sub">${t.airHint}</p><dl><div><dt>${t.temperature}</dt>${rate(v.air.temp, this._deg(this._value(r.temp)))}</div><div><dt>${t.humidity}</dt>${rate(v.air.hum, this._pct(this._value(r.hum)))}</div><div><dt>${t.purity}</dt>${rate(v.air.pur, v.purity == null ? "" : `${this._n(v.purity)} ppm`)}</div>${typeof says === "string" && !["OK", "unknown", "unavailable", ""].includes(says) ? `<div><dt>${t.says}</dt><dd>${esc(says.charAt(0) + says.slice(1).replace(/_/g, " ").toLowerCase())}</dd></div>` : ""}</dl></section>`);
     }
     if (v.moist) cols.push(`<section><h3>${t.moisture}</h3><dl><div><dt>${t.abs}</dt><dd>${this._n(v.moist.abs, 1)} g/m³</dd></div><div><dt>${t.dew}</dt><dd>${this._deg(v.moist.dew)}</dd></div><div><dt>${t.wall}</dt><dd>${this._deg(v.moist.wall)}</dd></div>${v.floor != null ? `<div><dt>${t.floor}</dt><dd>${this._deg(v.floor)}</dd></div>` : ""}</dl><p class="hint">${t.wallText(this._deg(v.moist.wall))}</p></section>`);
     if (p && room.climate) { const s = p.stats, rate = (x, sign) => (x == null ? `<small>${t.noRate}</small>` : `${sign}${this._rate(x)} ${t.perHour}`);
@@ -936,16 +938,18 @@ class BoschSmartHomeClimateCard extends Base {
 
   _charts(room, p, v) {
     const t = this.t, head = `<div class="sechead"><h3>${t.history}</h3>${this._rangeSeg()}</div>`;
-    if (!p || !p.temp.some((x) => x[1] != null)) return `<section>${head}<p class="sub">${this._historyState()}</p></section>`;
+    const none = () => `<section>${head}<p class="sub">${this._historyState()}</p></section>`; if (!p) return none();
     const { start: a, end: b } = p, n = 360, plots = [];
     const plot = (title, unit, height, range, ticks, inner) => plots.push(`<div class="plot"><h4>${title} <span>${unit}</span></h4><div class="area" style="height:${height}px"><svg class="p" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${ticks.map((y) => { const q = 100 - ((y - range[0]) / (range[1] - range[0])) * 100; return `<path class="gridl" d="M0 ${q}H1000"/>`; }).join("")}${inner}</svg>${ticks.map((y) => `<span class="y" style="top:${100 - ((y - range[0]) / (range[1] - range[0])) * 100}%">${this._n(y)}</span>`).join("")}<div class="cross" hidden></div></div></div>`);
     const win = this._bands(p.stats.spans, a, b, "b-win");
     const temp = thin(p.temp, a, b, n), target = between(wanted(p.target), a, b), tr = this._scale([temp, target], 0.5, 4), ticks = (r, s) => { const out = []; for (let y = Math.ceil(r[0] / s) * s; y <= r[1]; y += s) out.push(y); return out; };
-    plot(t.temperature, "°C", 170, tr, ticks(tr, tr[1] - tr[0] > 8 ? 4 : tr[1] - tr[0] > 5 ? 2 : 1), `${this._bands(p.stats.heating, a, b, "b-heat")}${win}<path class="l-target" d="${this._path(target, a, b, ...tr, true)}"/><path class="l-temp" d="${this._path(temp, a, b, ...tr)}"/>`);
-    if (p.valve.some((x) => x[1] != null)) plot(t.valve, "%", 70, [0, 100], [0, 50, 100], `<path class="l-valve" d="${this._path(this._range > 24 ? thin(p.valve, a, b, n) : between(p.valve, a, b), a, b, 0, 100, true)}"/>`);
-    if (p.hum.some((x) => x[1] != null)) { const s = thin(p.hum, a, b, n), r = this._scale([s, [[a, v.lim.h0], [a, v.lim.h1]]], 4, 30); const top = 100 - ((v.lim.h1 - r[0]) / (r[1] - r[0])) * 100, hgt = ((v.lim.h1 - v.lim.h0) / (r[1] - r[0])) * 100;
+    const filled = (s) => between(s, a, b).some((x) => x[1] != null); // only what lies in the selected period counts
+    if (tr) plot(t.temperature, "°C", 170, tr, ticks(tr, tr[1] - tr[0] > 8 ? 4 : tr[1] - tr[0] > 5 ? 2 : 1), `${this._bands(p.stats.heating, a, b, "b-heat")}${win}<path class="l-target" d="${this._path(target, a, b, ...tr, true)}"/><path class="l-temp" d="${this._path(temp, a, b, ...tr)}"/>`);
+    if (filled(p.valve)) plot(t.valve, "%", 70, [0, 100], [0, 50, 100], `<path class="l-valve" d="${this._path(this._range > 24 ? thin(p.valve, a, b, n) : between(p.valve, a, b), a, b, 0, 100, true)}"/>`);
+    if (filled(p.hum)) { const s = thin(p.hum, a, b, n), r = this._scale([s, [[a, v.lim.h0], [a, v.lim.h1]]], 4, 30); const top = 100 - ((v.lim.h1 - r[0]) / (r[1] - r[0])) * 100, hgt = ((v.lim.h1 - v.lim.h0) / (r[1] - r[0])) * 100;
       plot(t.humidity, `% · ${t.comfort} ${this._n(v.lim.h0)}–${this._n(v.lim.h1)}`, 110, r, [v.lim.h0, v.lim.h1], `<rect class="b-ok" x="0" y="${top}" width="1000" height="${hgt}"/>${win}<path class="l-hum" d="${this._path(s, a, b, ...r)}"/>`); }
-    if (p.purity.some((x) => x[1] != null)) { const s = thin(p.purity, a, b, n), r = this._scale([s], 50, 600); r[0] = Math.max(0, r[0]); plot(t.purity, "ppm", 90, r, ticks(r, r[1] - r[0] > 1500 ? 1000 : 500), `${win}<path class="l-pur" d="${this._path(s, a, b, ...r)}"/>`); }
+    if (filled(p.purity)) { const s = thin(p.purity, a, b, n), r = this._scale([s], 50, 600); r[0] = Math.max(0, r[0]); plot(t.purity, "ppm", 90, r, ticks(r, r[1] - r[0] > 1500 ? 1000 : 500), `${win}<path class="l-pur" d="${this._path(s, a, b, ...r)}"/>`); }
+    if (!plots.length) return none();
     const xs = [], d = new Date(a); d.setMinutes(0, 0, 0); d.setHours(0); const step = this._range > 24 ? 24 : 6;
     for (; d < b; d.setHours(d.getHours() + step)) { const q = (d - a) / (b - a); if (q > 0.05 && q < 0.96) xs.push(`<span style="left:${q * 100}%">${step === 24 ? new Intl.DateTimeFormat(this._lang, { weekday: "short" }).format(d) : this._time(d)}</span>`); }
     return `<section>${head}<div class="legend"><span><i class="k"></i>${t.actual}</span>${target.length ? `<span><i class="k t"></i>${t.target}</span>${p.stats.heating.length ? `<span><i class="k h"></i>${t.legendHeat}</span>` : ""}` : ""}${room.contacts.length ? `<span><i class="k w"></i>${t.legendWindow}</span>` : ""}</div><div class="charts" data-chart="${esc(room.id)}"><p class="read">${this._summary(p)}</p>${plots.join("")}<div class="xs">${xs.join("")}</div></div></section>`;

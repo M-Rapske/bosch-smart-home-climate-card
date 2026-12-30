@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.2
+
+- Raumansicht stürzt nicht mehr ab, wenn im gewählten Zeitraum keine Messwerte liegen. Diagramme ohne Daten werden ausgeblendet
+- Unerwartete Attribute in Home Assistant, zum Beispiel ein Text statt einer Liste, legen die Karte nicht mehr lahm
+- Geprüft: Namen, Zustände, Attribute und Einheiten aus Home Assistant werden überall nur als Text angezeigt
+
+**English**
+
+- The room view no longer crashes when the selected period holds no readings. Charts without data are hidden
+- Unexpected attributes in Home Assistant, such as text instead of a list, no longer break the card
+- Verified: names, states, attributes and units from Home Assistant are only ever shown as text
+
 ## 0.5.1
 
 - Anleitung mit gleichem Aufbau bei allen drei Karten, auf Deutsch und Englisch, HACS-Suche zuerst
