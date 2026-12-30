@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS"></a>
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS"></a>
   <a href="https://github.com/M-Rapske/bosch-smart-home-climate-card/releases"><img src="https://img.shields.io/github/v/release/M-Rapske/bosch-smart-home-climate-card" alt="Release"></a>
   <a href="https://github.com/M-Rapske/bosch-smart-home-climate-card/actions/workflows/validate.yml"><img src="https://github.com/M-Rapske/bosch-smart-home-climate-card/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT"></a>
@@ -41,9 +41,11 @@ Alle Bilder zeigen simulierte Beispieldaten.
 
 [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=M-Rapske&repository=bosch-smart-home-climate-card&category=plugin)
 
-1. **HACS → ⋮ → Benutzerdefinierte Repositories** öffnen.
-2. `https://github.com/M-Rapske/bosch-smart-home-climate-card` mit Typ **Dashboard** hinzufügen.
-3. Karte herunterladen und die Seite neu laden.
+1. **HACS** öffnen und nach **Bosch Smart Home Climate Card** suchen.
+2. Karte öffnen und **Herunterladen** wählen.
+3. Die Seite neu laden.
+
+Noch nicht in der Suche? Lade die HACS-Daten neu oder füge `https://github.com/M-Rapske/bosch-smart-home-climate-card` unter **⋮ → Benutzerdefinierte Repositories** mit Typ **Dashboard** hinzu.
 
 Manuell: `bosch-smart-home-climate-card.js` nach `/config/www/` kopieren und `/local/bosch-smart-home-climate-card.js` als **JavaScript-Modul** unter den Dashboard-Ressourcen eintragen.
 
