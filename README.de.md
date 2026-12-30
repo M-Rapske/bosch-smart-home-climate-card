@@ -1,13 +1,20 @@
 <p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/dark_logo.png">
+    <img src="images/logo.png" alt="Bosch Smart Home Climate Card" width="440">
+  </picture>
+</p>
+
+<p align="center">
   <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS"></a>
   <a href="https://github.com/M-Rapske/bosch-smart-home-climate-card/releases"><img src="https://img.shields.io/github/v/release/M-Rapske/bosch-smart-home-climate-card" alt="Release"></a>
   <a href="https://github.com/M-Rapske/bosch-smart-home-climate-card/actions/workflows/validate.yml"><img src="https://github.com/M-Rapske/bosch-smart-home-climate-card/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT"></a>
 </p>
 
-# Bosch Smart Home Climate Card
+**Deutsch** · [English](https://github.com/M-Rapske/bosch-smart-home-climate-card/blob/main/README.md)
 
-[English](README.md) · **Deutsch**
+# Bosch Smart Home Climate Card
 
 Heizung, Feuchte und Luftqualität für **Bosch Smart Home** in einer Karte. Gemacht für die Integration **[boschshc-hass](https://github.com/tschamm/boschshc-hass)** von tschamm und mosandlt. Die Karte nutzt nur Werte, die Bosch liefert.
 
@@ -19,7 +26,33 @@ Heizung, Feuchte und Luftqualität für **Bosch Smart Home** in einer Karte. Gem
 
 ![Raumdetails](images/de/raum.png)
 
-Alle Bilder zeigen simulierte Beispieldaten.
+Alle Bilder zeigen erfundene Beispieldaten.
+
+## Installation über HACS
+
+[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=M-Rapske&repository=bosch-smart-home-climate-card&category=plugin)
+
+1. **HACS** öffnen und nach **Bosch Smart Home Climate Card** suchen.
+2. Den Eintrag öffnen und **Herunterladen** wählen.
+3. Die Seite neu laden.
+
+Noch nicht in der Suche? Lade die HACS-Daten neu oder füge `https://github.com/M-Rapske/bosch-smart-home-climate-card` unter **HACS → ⋮ → Benutzerdefinierte Repositories** mit Typ **Dashboard** hinzu.
+
+Falls HACS die Ressource nicht selbst einträgt, füge sie unter **Einstellungen → Dashboards → ⋮ → Ressourcen** als **JavaScript-Modul** hinzu:
+
+```text
+/hacsfiles/bosch-smart-home-climate-card/bosch-smart-home-climate-card.js
+```
+
+### Ohne HACS
+
+`bosch-smart-home-climate-card.js` nach `/config/www/` kopieren und `/local/bosch-smart-home-climate-card.js` als **JavaScript-Modul** eintragen. Wer später zu HACS wechselt, entfernt diesen Eintrag, sonst kann die alte Version aktiv bleiben.
+
+## Voraussetzungen
+
+- Home Assistant 2024.8 oder neuer, Temperatureinheit °C
+- Aktuelle Version von [boschshc-hass](https://github.com/tschamm/boschshc-hass). Die eingebaute Bosch-Integration reicht nicht aus.
+- Für Verlauf und Analyse muss der Recorder die Bosch-Entitäten aufzeichnen (Standard).
 
 ## Funktionen
 
@@ -30,24 +63,6 @@ Alle Bilder zeigen simulierte Beispieldaten.
 - Fußbodenheizung, Heizkreise und Warmwasser, soweit vorhanden
 - Hell und dunkel, visueller Editor
 - Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Spanisch und Polnisch, passend zur Sprache deines Home-Assistant-Profils. Andere Sprachen sehen Englisch.
-
-## Voraussetzungen
-
-- Home Assistant 2024.8 oder neuer, Temperatureinheit °C
-- Aktuelle Version von [boschshc-hass](https://github.com/tschamm/boschshc-hass). Die eingebaute Bosch-Integration reicht nicht aus.
-- Für Verlauf und Analyse muss der Recorder die Bosch-Entitäten aufzeichnen (Standard).
-
-## Installation über HACS
-
-[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=M-Rapske&repository=bosch-smart-home-climate-card&category=plugin)
-
-1. **HACS** öffnen und nach **Bosch Smart Home Climate Card** suchen.
-2. Karte öffnen und **Herunterladen** wählen.
-3. Die Seite neu laden.
-
-Noch nicht in der Suche? Lade die HACS-Daten neu oder füge `https://github.com/M-Rapske/bosch-smart-home-climate-card` unter **⋮ → Benutzerdefinierte Repositories** mit Typ **Dashboard** hinzu.
-
-Manuell: `bosch-smart-home-climate-card.js` nach `/config/www/` kopieren und `/local/bosch-smart-home-climate-card.js` als **JavaScript-Modul** unter den Dashboard-Ressourcen eintragen.
 
 ## Konfiguration
 
@@ -67,7 +82,7 @@ type: custom:bosch-smart-home-climate-card
 
 Liefert ein Twinguard einen eigenen Komfortbereich, gilt dieser für die Hinweise und die Feuchtekurve des Raums.
 
-## Verwendete Entitäten
+### Verwendete Entitäten
 
 | Bereich | Entitäten der Integration |
 |---|---|
@@ -90,6 +105,8 @@ Batteriestand und Signalstärke sind in der Integration ab Werk deaktiviert, die
 - **Auskühlen** hängt auch vom Wetter ab. Vergleiche Räume im selben Zeitraum.
 - **Luftreinheit** ist ein Bosch-Wert und kein CO₂-Messwert.
 - **Solltemperatur:** Mehrere schnelle Tipps werden zu einem Befehl zusammengefasst. Bei „Aus“ und beim schnellen Aufheizen nimmt Bosch keinen Wert an.
+
+## Vorschau ohne Home Assistant
 
 `index.html` zeigt die Karte mit simulierten Daten (`python3 -m http.server`).
 

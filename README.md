@@ -1,11 +1,18 @@
 <p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/dark_logo.png">
+    <img src="images/logo.png" alt="Bosch Smart Home Climate Card" width="440">
+  </picture>
+</p>
+
+<p align="center">
   <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS"></a>
   <a href="https://github.com/M-Rapske/bosch-smart-home-climate-card/releases"><img src="https://img.shields.io/github/v/release/M-Rapske/bosch-smart-home-climate-card" alt="Release"></a>
   <a href="https://github.com/M-Rapske/bosch-smart-home-climate-card/actions/workflows/validate.yml"><img src="https://github.com/M-Rapske/bosch-smart-home-climate-card/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT"></a>
 </p>
 
-**English** · [Deutsch](README.de.md)
+[Deutsch](https://github.com/M-Rapske/bosch-smart-home-climate-card/blob/main/README.de.md) · **English**
 
 # Bosch Smart Home Climate Card
 
@@ -19,7 +26,33 @@ Heating, humidity and air quality for **Bosch Smart Home** in one card. Made for
 
 ![Room details](images/en/room.png)
 
-All images show simulated sample data.
+All images show made-up sample data.
+
+## Installation with HACS
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=M-Rapske&repository=bosch-smart-home-climate-card&category=plugin)
+
+1. Open **HACS** and search for **Bosch Smart Home Climate Card**.
+2. Open the entry and select **Download**.
+3. Reload the page.
+
+Not in the search results yet? Reload the HACS data, or add `https://github.com/M-Rapske/bosch-smart-home-climate-card` under **HACS → ⋮ → Custom repositories** with type **Dashboard**.
+
+If HACS does not register the resource itself, add it under **Settings → Dashboards → ⋮ → Resources** as a **JavaScript module**:
+
+```text
+/hacsfiles/bosch-smart-home-climate-card/bosch-smart-home-climate-card.js
+```
+
+### Without HACS
+
+Copy `bosch-smart-home-climate-card.js` to `/config/www/` and add `/local/bosch-smart-home-climate-card.js` as a **JavaScript module**. If you switch to HACS later, remove that entry. Otherwise the old version may stay active.
+
+## Requirements
+
+- Home Assistant 2024.8 or later, set to °C
+- A current version of [boschshc-hass](https://github.com/tschamm/boschshc-hass). The Bosch integration built into Home Assistant is not sufficient.
+- For history and analysis the recorder must record the Bosch entities (default).
 
 ## Features
 
@@ -30,24 +63,6 @@ All images show simulated sample data.
 - Floor heating, heating circuits and hot water where available
 - Light and dark, visual editor
 - English, German, Dutch, French, Italian, Spanish and Polish, following the language of your Home Assistant profile. Other languages see English.
-
-## Requirements
-
-- Home Assistant 2024.8 or later, set to °C
-- A current version of [boschshc-hass](https://github.com/tschamm/boschshc-hass). The Bosch integration built into Home Assistant is not sufficient.
-- For history and analysis the recorder must record the Bosch entities (default).
-
-## Installation with HACS
-
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=M-Rapske&repository=bosch-smart-home-climate-card&category=plugin)
-
-1. Open **HACS** and search for **Bosch Smart Home Climate Card**.
-2. Open the card and select **Download**.
-3. Reload the page.
-
-Not in the search results yet? Reload the HACS data, or add `https://github.com/M-Rapske/bosch-smart-home-climate-card` under **⋮ → Custom repositories** with type **Dashboard**.
-
-Manual: copy `bosch-smart-home-climate-card.js` to `/config/www/` and add `/local/bosch-smart-home-climate-card.js` as a **JavaScript module** in the dashboard resources.
 
 ## Configuration
 
@@ -67,7 +82,7 @@ type: custom:bosch-smart-home-climate-card
 
 If a Twinguard provides its own comfort range, that range applies to the hints and the humidity chart of its room.
 
-## Entities used
+### Entities used
 
 | Area | Entities of the integration |
 |---|---|
@@ -90,6 +105,8 @@ Battery level and signal strength are disabled by default in the integration. Th
 - **Cooling down** also depends on the weather. Compare rooms over the same period.
 - **Air purity** is a Bosch value, not a CO₂ reading.
 - **Target temperature:** several quick taps are combined into one command. Bosch accepts no value while heating is off or boosting.
+
+## Preview without Home Assistant
 
 `index.html` shows the card with simulated data (`python3 -m http.server`).
 
