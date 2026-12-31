@@ -61,6 +61,7 @@ Copy `bosch-smart-home-climate-card.js` to `/config/www/` and add `/local/bosch-
 - **Room details:** mode, boost, history over 24 hours or 7 days, Twinguard rating, dew point and mould limit, airings with their effect, devices and settings.
 - **Analysis:** comfort, difference from target and variation of all rooms. For radiators also heating share, warming up and cooling down.
 - Floor heating, heating circuits and hot water where available
+- Sections fold by tapping their title to save space. The card remembers this per browser.
 - Light and dark, visual editor
 - English, German, Dutch, French, Italian, Spanish and Polish, following the language of your Home Assistant profile. Other languages see English.
 
@@ -77,6 +78,7 @@ type: custom:bosch-smart-home-climate-card
 | `entity` | – | Show only this room, e.g. `climate.living_room` |
 | `exclude` | – | List of `climate` entities to hide |
 | `ignore_contacts` | – | List of contacts that do not count as windows, e.g. interior doors |
+| `collapsed` | – | List of sections that start folded: `notes`, `rooms`, `system`, `comfort`, `compare`, `rank`, `rates`, `airing`, `history`, `air`, `moisture`, `behaviour`, `devices`, `settings` |
 | `temp_min`, `temp_max` | `19`, `23` | Target range for temperature in °C |
 | `humidity_min`, `humidity_max` | `40`, `60` | Target range for humidity in % |
 

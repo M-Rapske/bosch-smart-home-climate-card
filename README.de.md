@@ -61,6 +61,7 @@ Falls HACS die Ressource nicht selbst einträgt, füge sie unter **Einstellungen
 - **Raumdetails:** Betriebsart, schnelles Aufheizen, Verlauf über 24 Stunden oder 7 Tage, Twinguard-Bewertung, Taupunkt und Schimmelgrenze, Lüftungen mit Wirkung, Geräte und Einstellungen.
 - **Analyse:** Behaglichkeit, Abweichung vom Soll und Schwankung aller Räume. Bei Heizkörpern auch Heizanteil, Aufheizen und Auskühlen.
 - Fußbodenheizung, Heizkreise und Warmwasser, soweit vorhanden
+- Bereiche über die Überschrift einklappbar, um Platz zu sparen. Die Karte merkt sich das pro Browser.
 - Hell und dunkel, visueller Editor
 - Deutsch, Englisch, Niederländisch, Französisch, Italienisch, Spanisch und Polnisch, passend zur Sprache deines Home-Assistant-Profils. Andere Sprachen sehen Englisch.
 
@@ -77,6 +78,7 @@ type: custom:bosch-smart-home-climate-card
 | `entity` | – | Nur diesen Raum zeigen, z. B. `climate.wohnzimmer` |
 | `exclude` | – | Liste von `climate`-Entitäten, die nicht erscheinen sollen |
 | `ignore_contacts` | – | Liste von Kontakten, die nicht als Fenster zählen, z. B. Zimmertüren |
+| `collapsed` | – | Liste der Bereiche, die anfangs eingeklappt sind: `notes`, `rooms`, `system`, `comfort`, `compare`, `rank`, `rates`, `airing`, `history`, `air`, `moisture`, `behaviour`, `devices`, `settings` |
 | `temp_min`, `temp_max` | `19`, `23` | Zielbereich Temperatur in °C |
 | `humidity_min`, `humidity_max` | `40`, `60` | Zielbereich Feuchte in % |
 

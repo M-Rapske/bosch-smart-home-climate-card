@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0
+
+- Alle Bereiche lassen sich über ihre Überschrift ein- und ausklappen. Der Zustand bleibt im jeweiligen Browser gespeichert
+- Eingeklappte Bereiche zeigen ihre Anzahl, bei Hinweisen farbig nach Dringlichkeit
+- Neue Option `collapsed` für Bereiche, die anfangs eingeklappt sind
+
+**English**
+
+- Every section can be folded by tapping its title. The state is remembered in each browser
+- Folded sections show their count, coloured by urgency for hints
+- New option `collapsed` for sections that start folded
+
 ## 0.5.2
 
 - Raumansicht stürzt nicht mehr ab, wenn im gewählten Zeitraum keine Messwerte liegen. Diagramme ohne Daten werden ausgeblendet

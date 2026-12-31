@@ -1,5 +1,5 @@
 /*! Bosch Smart Home Climate Card | MIT | for https://github.com/tschamm/boschshc-hass */
-const VERSION = "0.5.2";
+const VERSION = "0.6.0";
 const CARD_TYPE = "bosch-smart-home-climate-card";
 const DOMAIN = "bosch_shc";
 const HOUR = 3600e3, MIN = 60e3;
@@ -7,6 +7,9 @@ const LOW_BATTERY = new Set(["low_battery", "critical_low", "critically_low_batt
 const VALVE_ERRORS = new Set(["range_too_big", "range_too_small", "no_valve_body_error", "no_motor_error", "valve_too_tight", "error"]);
 const SETTINGS = new Set(["offset", "temperature_drop_enabled", "temperature_drop_value", "thermostat_regulation_algorithm", "child_lock", "silent_mode", "humidity_warning_enabled",
   "displayed_temperature", "display_direction", "display_brightness", "display_on_time", "terminal_type", "valve_type", "heater_type", "setpointeco", "setpointcomfort", "nightly_promise_enabled"]);
+/** Sections that can be folded, with the text key of their title. Rooms keep their own state for notes and airing. */
+const SECTIONS = { notes: "notes", rooms: "rooms", system: "system", comfort: "comfortTitle", compare: "compare", rank: "rank", rates: "rates", airing: "airing", history: "history", air: "air", moisture: "moisture", behaviour: "behaviour", devices: "devices", settings: "settings" };
+const FOLD_KEY = `${CARD_TYPE}:folded`;
 /** Above this relative humidity directly at a surface, mould can start to grow. */
 const MOULD_RH = 0.8;
 
@@ -77,7 +80,7 @@ const TEXT = {
       battery: ["Batterie schwach", (name) => name],
       offline: ["Nicht erreichbar", (name) => name],
     },
-    form: { title: "Titel", view: "Startansicht", entity: "Nur diesen Raum zeigen", exclude: "Räume ausblenden", ignore_contacts: "Kontakte ignorieren (z. B. Zimmertüren)", temp_min: "Zielbereich Temperatur ab", temp_max: "Zielbereich Temperatur bis", humidity_min: "Zielbereich Feuchte ab", humidity_max: "Zielbereich Feuchte bis" },
+    form: { title: "Titel", view: "Startansicht", entity: "Nur diesen Raum zeigen", exclude: "Räume ausblenden", ignore_contacts: "Kontakte ignorieren (z. B. Zimmertüren)", collapsed: "Anfangs eingeklappt", temp_min: "Zielbereich Temperatur ab", temp_max: "Zielbereich Temperatur bis", humidity_min: "Zielbereich Feuchte ab", humidity_max: "Zielbereich Feuchte bis" },
   },
   en: {
     title: "Room climate", rooms: "Rooms", analysis: "Analysis", view: "View", loading: "Loading rooms …",
@@ -129,7 +132,7 @@ const TEXT = {
       battery: ["Battery low", (name) => name],
       offline: ["Unreachable", (name) => name],
     },
-    form: { title: "Title", view: "Start view", entity: "Show only this room", exclude: "Hide rooms", ignore_contacts: "Ignore contacts (e.g. interior doors)", temp_min: "Target range temperature from", temp_max: "Target range temperature to", humidity_min: "Target range humidity from", humidity_max: "Target range humidity to" },
+    form: { title: "Title", view: "Start view", entity: "Show only this room", exclude: "Hide rooms", ignore_contacts: "Ignore contacts (e.g. interior doors)", collapsed: "Folded at first", temp_min: "Target range temperature from", temp_max: "Target range temperature to", humidity_min: "Target range humidity from", humidity_max: "Target range humidity to" },
   },
   nl: {
     title: "Binnenklimaat", rooms: "Kamers", analysis: "Analyse", view: "Weergave", loading: "Kamers laden …",
@@ -180,7 +183,7 @@ const TEXT = {
       gap: ["Twee meetwaarden kloppen niet met elkaar", (a, b) => `Verwarmingsregeling ${a}, Twinguard ${b}. De thermostaat zit dicht bij de radiator, de Twinguard hangt hoog. Een offset kan dit corrigeren.`],
       battery: ["Batterij bijna leeg", (name) => name], offline: ["Niet bereikbaar", (name) => name],
     },
-    form: { title: "Titel", view: "Startweergave", entity: "Alleen deze kamer tonen", exclude: "Kamers verbergen", ignore_contacts: "Contacten negeren (bijv. binnendeuren)", temp_min: "Streefbereik temperatuur vanaf", temp_max: "Streefbereik temperatuur tot", humidity_min: "Streefbereik vochtigheid vanaf", humidity_max: "Streefbereik vochtigheid tot" },
+    form: { title: "Titel", view: "Startweergave", entity: "Alleen deze kamer tonen", exclude: "Kamers verbergen", ignore_contacts: "Contacten negeren (bijv. binnendeuren)", collapsed: "In het begin ingeklapt", temp_min: "Streefbereik temperatuur vanaf", temp_max: "Streefbereik temperatuur tot", humidity_min: "Streefbereik vochtigheid vanaf", humidity_max: "Streefbereik vochtigheid tot" },
   },
   fr: {
     title: "Climat intérieur", rooms: "Pièces", analysis: "Analyse", view: "Vue", loading: "Chargement des pièces …",
@@ -231,7 +234,7 @@ const TEXT = {
       gap: ["Deux mesures ne concordent pas", (a, b) => `Régulation ${a}, Twinguard ${b}. Le thermostat est près du radiateur, le Twinguard en hauteur. Un décalage (offset) peut corriger cela.`],
       battery: ["Pile faible", (name) => name], offline: ["Injoignable", (name) => name],
     },
-    form: { title: "Titre", view: "Vue de départ", entity: "Afficher uniquement cette pièce", exclude: "Masquer des pièces", ignore_contacts: "Ignorer des contacts (p. ex. portes intérieures)", temp_min: "Plage cible, température min.", temp_max: "Plage cible, température max.", humidity_min: "Plage cible, humidité min.", humidity_max: "Plage cible, humidité max." },
+    form: { title: "Titre", view: "Vue de départ", entity: "Afficher uniquement cette pièce", exclude: "Masquer des pièces", ignore_contacts: "Ignorer des contacts (p. ex. portes intérieures)", collapsed: "Repliées au départ", temp_min: "Plage cible, température min.", temp_max: "Plage cible, température max.", humidity_min: "Plage cible, humidité min.", humidity_max: "Plage cible, humidité max." },
   },
   it: {
     title: "Clima ambiente", rooms: "Stanze", analysis: "Analisi", view: "Vista", loading: "Caricamento delle stanze …",
@@ -282,7 +285,7 @@ const TEXT = {
       gap: ["Due misure non coincidono", (a, b) => `Regolazione ${a}, Twinguard ${b}. Il termostato è vicino al radiatore, il Twinguard in alto. Un offset può correggere la differenza.`],
       battery: ["Batteria scarica", (name) => name], offline: ["Non raggiungibile", (name) => name],
     },
-    form: { title: "Titolo", view: "Vista iniziale", entity: "Mostra solo questa stanza", exclude: "Nascondi stanze", ignore_contacts: "Ignora contatti (ad es. porte interne)", temp_min: "Intervallo ideale, temperatura da", temp_max: "Intervallo ideale, temperatura a", humidity_min: "Intervallo ideale, umidità da", humidity_max: "Intervallo ideale, umidità a" },
+    form: { title: "Titolo", view: "Vista iniziale", entity: "Mostra solo questa stanza", exclude: "Nascondi stanze", ignore_contacts: "Ignora contatti (ad es. porte interne)", collapsed: "Chiuse all’inizio", temp_min: "Intervallo ideale, temperatura da", temp_max: "Intervallo ideale, temperatura a", humidity_min: "Intervallo ideale, umidità da", humidity_max: "Intervallo ideale, umidità a" },
   },
   es: {
     title: "Clima interior", rooms: "Habitaciones", analysis: "Análisis", view: "Vista", loading: "Cargando habitaciones …",
@@ -333,7 +336,7 @@ const TEXT = {
       gap: ["Dos mediciones no coinciden", (a, b) => `Regulación ${a}, Twinguard ${b}. El termostato está cerca del radiador y el Twinguard, arriba. Un offset puede corregirlo.`],
       battery: ["Batería baja", (name) => name], offline: ["Sin conexión", (name) => name],
     },
-    form: { title: "Título", view: "Vista inicial", entity: "Mostrar solo esta habitación", exclude: "Ocultar habitaciones", ignore_contacts: "Ignorar contactos (p. ej. puertas interiores)", temp_min: "Rango ideal, temperatura desde", temp_max: "Rango ideal, temperatura hasta", humidity_min: "Rango ideal, humedad desde", humidity_max: "Rango ideal, humedad hasta" },
+    form: { title: "Título", view: "Vista inicial", entity: "Mostrar solo esta habitación", exclude: "Ocultar habitaciones", ignore_contacts: "Ignorar contactos (p. ej. puertas interiores)", collapsed: "Plegadas al principio", temp_min: "Rango ideal, temperatura desde", temp_max: "Rango ideal, temperatura hasta", humidity_min: "Rango ideal, humedad desde", humidity_max: "Rango ideal, humedad hasta" },
   },
   pl: {
     title: "Klimat w domu", rooms: "Pokoje", analysis: "Analiza", view: "Widok", loading: "Wczytywanie pokoi …",
@@ -384,7 +387,7 @@ const TEXT = {
       gap: ["Dwa pomiary się nie zgadzają", (a, b) => `Regulator ${a}, Twinguard ${b}. Termostat jest blisko grzejnika, a Twinguard wysoko. Offset może to skorygować.`],
       battery: ["Słaba bateria", (name) => name], offline: ["Nieosiągalny", (name) => name],
     },
-    form: { title: "Tytuł", view: "Widok początkowy", entity: "Pokaż tylko ten pokój", exclude: "Ukryj pokoje", ignore_contacts: "Ignoruj kontakty (np. drzwi wewnętrzne)", temp_min: "Zakres docelowy, temperatura od", temp_max: "Zakres docelowy, temperatura do", humidity_min: "Zakres docelowy, wilgotność od", humidity_max: "Zakres docelowy, wilgotność do" },
+    form: { title: "Tytuł", view: "Widok początkowy", entity: "Pokaż tylko ten pokój", exclude: "Ukryj pokoje", ignore_contacts: "Ignoruj kontakty (np. drzwi wewnętrzne)", collapsed: "Początkowo zwinięte", temp_min: "Zakres docelowy, temperatura od", temp_max: "Zakres docelowy, temperatura do", humidity_min: "Zakres docelowy, wilgotność od", humidity_max: "Zakres docelowy, wilgotność do" },
   },
 };
 export const TEXTS = TEXT;
@@ -552,14 +555,15 @@ h3 { font-size:16px; font-weight:600; } .sub { color:var(--muted); }
 .seg button:disabled { opacity:.45; cursor:default; }
 .facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:16px 20px; margin-top:20px; }
 .fact { min-width:0; } .fact span { display:block; font-size:13px; color:var(--muted); } .fact b { display:block; font-size:20px; font-weight:600; line-height:1.3; } .fact small { display:block; font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
-section { margin-top:28px; } section > h3 + .sub { margin-top:2px; } .sechead { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin-bottom:10px; }
+section { margin-top:24px; } section.shut { margin-top:4px; } .shut .sechead { margin-bottom:0; } .shut > :not(.sechead),.shut .sect ~ *,.shut .sub { display:none; }
+.sect { flex:1 1 220px; min-width:0; } .fold { display:flex; align-items:center; gap:4px; width:100%; min-height:40px; margin-left:-6px; padding:0; border:0; border-radius:10px; background:none; font-weight:600; text-align:left; } @media (hover:hover) { .fold:hover { background:var(--tint); } } .fold .i { color:var(--muted); transition:transform .15s; } .fold[aria-expanded=true] .i { transform:rotate(90deg); } .fold span { min-width:0; overflow-wrap:anywhere; } .fold em { min-width:24px; margin-left:6px; padding:0 7px; border-radius:12px; background:var(--tint); color:var(--muted); font-size:13px; font-style:normal; line-height:24px; text-align:center; } .fold em.s-bad { color:var(--bad); } .fold em.s-warn { color:var(--medium); } section > h3 + .sub { margin-top:2px; } .sechead { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin-bottom:10px; }
 .notes { margin:10px 0 0; padding:0; list-style:none; border-radius:14px; background:var(--tint); }
 .notes li + li { border-top:1px solid var(--line); }
 .note { display:flex; gap:12px; width:100%; padding:12px 14px; border:0; border-radius:14px; background:none; text-align:left; }
 button.note:hover b { text-decoration:underline; } .note b { display:block; font-weight:600; } .note span { color:var(--muted); }
 .note .i { margin-top:1px; } .s-bad { color:var(--bad); } .s-warn { color:var(--medium); } .s-info { color:var(--muted); } .s-ok { color:var(--good); }
 .link { min-height:40px; padding:0; border:0; background:none; color:var(--ink); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
-.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); gap:14px; margin-top:20px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr)); gap:14px; }
 .room { position:relative; display:flex; flex-direction:column; border-radius:16px; background:var(--tint); overflow:hidden; }
 .open { display:block; width:100%; padding:14px 16px 0; border:0; background:none; text-align:left; } .open::after { content:""; position:absolute; inset:0; border-radius:16px; } .open:focus-visible { outline:0; } .open:focus-visible::after { outline:2px solid var(--accent); outline-offset:-2px; }
 .room:hover { background:color-mix(in srgb,var(--ink) 8%,var(--surface)); }
@@ -625,6 +629,7 @@ class BoschSmartHomeClimateCard extends Base {
       schema: [{ name: "title", selector: { text: {} } }, { name: "view", selector: { select: { mode: "dropdown", options: [{ value: "rooms", label: t.rooms }, { value: "analysis", label: t.analysis }] } } },
         { name: "entity", selector: climate }, { name: "exclude", selector: { entity: { multiple: true, ...climate.entity } } },
         { name: "ignore_contacts", selector: { entity: { multiple: true, filter: { integration: DOMAIN, domain: "binary_sensor", device_class: ["door", "window"] } } } },
+        { name: "collapsed", selector: { select: { multiple: true, mode: "dropdown", options: Object.entries(SECTIONS).map(([value, text]) => ({ value, label: t[text] })) } } },
         { name: "", type: "grid", schema: [number("temp_min", "°C"), number("temp_max", "°C"), number("humidity_min", "%"), number("humidity_max", "%")] }],
       computeLabel: (item) => t.form[item.name],
     };
@@ -633,7 +638,8 @@ class BoschSmartHomeClimateCard extends Base {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._config = {}; this._history = {}; this._pending = new Map(); this._range = 24; this._slots = new Map();
+    this._config = {}; this._history = {}; this._pending = new Map(); this._range = 24; this._slots = new Map(); this._fold = {};
+    try { const saved = JSON.parse(localStorage.getItem(FOLD_KEY)); for (const k in saved) if (typeof saved[k] === "boolean") this._fold[k] = saved[k]; } catch { /* storage blocked: sections still fold until the page is reloaded */ }
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card><div class="wrap"></div><div class="toast" role="status" hidden></div></ha-card>`;
     this._wrap = this.shadowRoot.querySelector(".wrap"); this._toastEl = this.shadowRoot.querySelector(".toast");
     this.shadowRoot.addEventListener("click", (e) => this._click(e));
@@ -645,7 +651,7 @@ class BoschSmartHomeClimateCard extends Base {
   setConfig(config) {
     if (!config || typeof config !== "object") throw new Error("Invalid configuration");
     for (const key of ["temp_min", "temp_max", "humidity_min", "humidity_max"]) if (config[key] != null && num(config[key]) == null) throw new Error(`${key} must be a number`);
-    for (const key of ["exclude", "ignore_contacts"]) if (config[key] != null && !Array.isArray(config[key])) throw new Error(`${key} must be a list`);
+    for (const key of ["exclude", "ignore_contacts", "collapsed"]) if (config[key] != null && !Array.isArray(config[key])) throw new Error(`${key} must be a list`);
     this._config = config; this._view = config.view === "analysis" ? "analysis" : "rooms"; this._room = config.entity || null; this._registry = null;
     this._draw();
   }
@@ -837,6 +843,15 @@ class BoschSmartHomeClimateCard extends Base {
     }
   }
 
+  _isShut(key) { return this._fold[key] ?? list(this._config.collapsed).includes(key.replace("room_", "")); }
+  /** Opens a section whose title folds it. The caller closes it with </section>. */
+  _sec(key, title, { count, tone = "", sub = "", range = false } = {}) {
+    const shut = this._isShut(key);
+    return `<section class="${shut ? "shut" : ""}"><div class="sechead"><div class="sect"><h3><button class="fold" data-fold="${key}" data-key="f-${key}" aria-expanded="${!shut}">${icon("chevron")}<span>${title}</span>${shut && count != null ? `<em class="${tone}">${this._n(count)}</em>` : ""}</button></h3>${sub ? `<p class="sub">${sub}</p>` : ""}</div>${range ? this._rangeSeg() : ""}</div>`;
+  }
+  /** The range buttons sit in the first open section that depends on them. */
+  _rangeOwner(keys) { return keys.find((k) => !this._isShut(k)); }
+
   _notesHtml(notes, { withRoom = true, limit = 99 } = {}) {
     const shown = this._allNotes ? notes : notes.slice(0, limit), rest = notes.length - limit;
     return `<ul class="notes">${shown.map((n) => { const tag = withRoom ? "button" : "div"; return `<li><${tag} class="note" ${withRoom ? `data-room="${esc(n.room.id)}"` : ""}>${icon(n.icon, `s-${n.level}`)}<div><b>${withRoom ? `${esc(n.room.name)}: ` : ""}${esc(n.title)}</b><span>${esc(n.text)}</span></div></${tag}></li>`; }).join("")}</ul>${rest > 0 ? `<button class="link" data-act="notes" data-key="notes">${this._allNotes ? this.t.fewer : this.t.moreNotes(rest)}</button>` : ""}`;
@@ -857,8 +872,8 @@ class BoschSmartHomeClimateCard extends Base {
     const rank = { bad: 0, medium: 1, good: 2 }, air = live.filter(([, v]) => v.air.all).sort((a, b) => rank[a[1].air.all] - rank[b[1].air.all])[0]; if (air) facts.push([t.worstAir, t[air[1].air.all], air[0].name]);
     const notes = this._sorted(live.flatMap(([r, v]) => this._notes(r, v)));
     const parts = [["facts", `<div class="facts">${facts.map(([a, b, c]) => `<div class="fact"><span>${a}</span><b>${esc(b)}</b><small>${esc(c)}</small></div>`).join("")}</div>`],
-      ["notes", `<section><h3>${t.notes}</h3>${notes.length ? this._notesHtml(notes, { limit: 3 }) : `<div class="notes"><div class="note">${icon("check", "s-ok")}<div>${t.allFine}</div></div></div>`}</section>`],
-      ["grid", `<section><h3>${t.rooms}</h3><div class="grid" style="margin-top:10px">${live.map(([r, v]) => this._tile(r, v)).join("")}</div></section>`]];
+      ["notes", `${this._sec("notes", t.notes, { count: notes.length, tone: notes.length ? `s-${notes[0].level}` : "" })}${notes.length ? this._notesHtml(notes, { limit: 3 }) : `<div class="notes"><div class="note">${icon("check", "s-ok")}<div>${t.allFine}</div></div></div>`}</section>`],
+      ["grid", `${this._sec("rooms", t.rooms, { count: live.length })}<div class="grid">${live.map(([r, v]) => this._tile(r, v)).join("")}</div></section>`]];
     if (m.stray.length) parts.push(["stray", `<p class="hint">${t.unassigned(m.stray.length)} ${t.unassignedHint} (${esc(m.stray.map((d) => d.name).join(", "))})</p>`]);
     if (m.circuits.length || m.dhw.length) parts.push(["system", this._system(m)]);
     return parts;
@@ -888,7 +903,7 @@ class BoschSmartHomeClimateCard extends Base {
     for (const d of m.circuits) { const s = this._state(d.r.climate), set = d.r.settings || [], v = (k) => this._value(set.find((id) => this._hass.entities[id].translation_key === k)); const eco = v("setpointeco"), com = v("setpointcomfort");
       rows.push([d.r.climate, d.name, [t.circuit, eco != null && `${t.ecoT} ${this._deg(eco)}`, com != null && `${t.comfortT} ${this._deg(com)}`].filter(Boolean).join(" · "), gone(s) ? t.st.offline : `${this._deg(num(s.attributes.temperature))}<br>${s.attributes.hvac_action === "heating" ? t.st.heating : t.st.idle}`]); }
     for (const d of m.dhw) rows.push([d.r.dhw_tank_temperature || d.r.dhw_operation_mode, d.name, t.dhw, `${this._deg(this._value(d.r.dhw_tank_temperature))}${d.r.dhw_operation_mode ? `<br>${esc(this._text(d.r.dhw_operation_mode))}` : ""}`]);
-    return `<section><h3>${t.system}</h3><ul class="list">${rows.map(([id, name, sub, val]) => `<li><button class="row" data-info="${esc(id)}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><em>${val}</em>${icon("chevron")}</button></li>`).join("")}</ul></section>`;
+    return `${this._sec("system", t.system, { count: rows.length })}<ul class="list">${rows.map(([id, name, sub, val]) => `<li><button class="row" data-info="${esc(id)}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><em>${val}</em>${icon("chevron")}</button></li>`).join("")}</ul></section>`;
   }
 
   _rangeSeg() { const t = this.t; return `<div class="seg" role="group" aria-label="${t.range}">${[[24, t.day], [168, t.week]].map(([k, l]) => `<button data-range="${k}" data-key="g-${k}" aria-pressed="${this._range === k}">${l}</button>`).join("")}</div>`; }
@@ -900,18 +915,19 @@ class BoschSmartHomeClimateCard extends Base {
     parts.push(["rhead", `${this._config.entity ? "" : `<button class="crumb" data-act="back" data-key="back">${icon("back")}${t.back}</button>`}<h2>${esc(room.name)}</h2><p class="rstate ${cls}">${ico ? icon(ico) : ""}${esc([text, next, v.vent && t.vent].filter(Boolean).join(" · "))}</p>
       <div class="control"><div class="big">${v.cur == null ? "–" : this._n(v.cur, 1)}<small> °C</small></div>${room.climate ? this._stepper(room, v) : ""}</div>
       ${room.climate && !v.off ? `<div class="modes"><div class="seg" role="group" aria-label="${t.mode}">${v.modes.map((k) => `<button data-mode="${esc(k)}" data-key="mode-${esc(k)}" aria-pressed="${v.mode === k}">${esc(t.modes[k] || k)}</button>`).join("")}</div>${presets.map(([k, l]) => `<button class="toggle" data-preset="${k}" data-key="pre-${k}" aria-pressed="${v.preset === k}" ${v.mode === "off" ? "disabled" : ""}>${l}</button>`).join("")}</div>${lock ? `<p class="hint">${lock}</p>` : ""}` : ""}`]);
-    parts.push(["rnotes", notes.length ? `<section><h3>${t.notes}</h3>${this._notesHtml(notes, { withRoom: false })}</section>` : ""]);
+    parts.push(["rnotes", notes.length ? `${this._sec("room_notes", t.notes, { count: notes.length, tone: `s-${notes[0].level}` })}${this._notesHtml(notes, { withRoom: false })}</section>` : ""]);
+    const owner = this._rangeOwner(["history", ...(p && room.climate ? ["behaviour"] : []), ...(p && room.contacts.length ? ["room_airing"] : [])]);
     parts.push(["chart", this._charts(room, p, v)]);
     const cols = [];
     if (room.twin) {
       const r = room.twin.r, says = this._state(r.air_quality_description)?.state ?? this._state(r.air_quality)?.attributes.rating_description, rate = (k, val) => `<dd><span class="rate"><i class="dot ${k || ""}"></i>${t[k] || t.unknown}</span>${val ? ` <small>${val}</small>` : ""}</dd>`;
-      cols.push(`<section><h3>${t.air}</h3><p class="sub">${t.airHint}</p><dl><div><dt>${t.temperature}</dt>${rate(v.air.temp, this._deg(this._value(r.temp)))}</div><div><dt>${t.humidity}</dt>${rate(v.air.hum, this._pct(this._value(r.hum)))}</div><div><dt>${t.purity}</dt>${rate(v.air.pur, v.purity == null ? "" : `${this._n(v.purity)} ppm`)}</div>${typeof says === "string" && !["OK", "unknown", "unavailable", ""].includes(says) ? `<div><dt>${t.says}</dt><dd>${esc(says.charAt(0) + says.slice(1).replace(/_/g, " ").toLowerCase())}</dd></div>` : ""}</dl></section>`);
+      cols.push(`${this._sec("air", t.air, { sub: t.airHint })}<dl><div><dt>${t.temperature}</dt>${rate(v.air.temp, this._deg(this._value(r.temp)))}</div><div><dt>${t.humidity}</dt>${rate(v.air.hum, this._pct(this._value(r.hum)))}</div><div><dt>${t.purity}</dt>${rate(v.air.pur, v.purity == null ? "" : `${this._n(v.purity)} ppm`)}</div>${typeof says === "string" && !["OK", "unknown", "unavailable", ""].includes(says) ? `<div><dt>${t.says}</dt><dd>${esc(says.charAt(0) + says.slice(1).replace(/_/g, " ").toLowerCase())}</dd></div>` : ""}</dl></section>`);
     }
-    if (v.moist) cols.push(`<section><h3>${t.moisture}</h3><dl><div><dt>${t.abs}</dt><dd>${this._n(v.moist.abs, 1)} g/m³</dd></div><div><dt>${t.dew}</dt><dd>${this._deg(v.moist.dew)}</dd></div><div><dt>${t.wall}</dt><dd>${this._deg(v.moist.wall)}</dd></div>${v.floor != null ? `<div><dt>${t.floor}</dt><dd>${this._deg(v.floor)}</dd></div>` : ""}</dl><p class="hint">${t.wallText(this._deg(v.moist.wall))}</p></section>`);
+    if (v.moist) cols.push(`${this._sec("moisture", t.moisture)}<dl><div><dt>${t.abs}</dt><dd>${this._n(v.moist.abs, 1)} g/m³</dd></div><div><dt>${t.dew}</dt><dd>${this._deg(v.moist.dew)}</dd></div><div><dt>${t.wall}</dt><dd>${this._deg(v.moist.wall)}</dd></div>${v.floor != null ? `<div><dt>${t.floor}</dt><dd>${this._deg(v.floor)}</dd></div>` : ""}</dl><p class="hint">${t.wallText(this._deg(v.moist.wall))}</p></section>`);
     if (p && room.climate) { const s = p.stats, rate = (x, sign) => (x == null ? `<small>${t.noRate}</small>` : `${sign}${this._rate(x)} ${t.perHour}`);
       const hold = `<div><dt>${t.avg}</dt><dd>${this._deg(s.temp)}</dd></div>${s.dev != null ? `<div><dt>${t.dev}</dt><dd>${this._signed(s.dev)} °C</dd></div>` : ""}${s.swing != null ? `<div><dt>${t.swing}</dt><dd>${this._deg(s.swing)}</dd></div>` : ""}<div><dt>${t.reached}</dt><dd>${this._pct(s.reached == null ? null : s.reached * 100)}</dd></div>`;
-      cols.push(room.floor ? `<section><h3>${t.behaviour}</h3><dl>${hold}</dl></section>` : `<section><h3>${t.behaviour}</h3><dl>${hold}<div><dt>${t.heatShare}</dt><dd>${s.share == null ? "–" : this._share(s.share)}</dd></div>${s.valve != null ? `<div><dt>${t.valveAvg}</dt><dd>${this._pct(s.valve)}</dd></div>` : ""}<div><dt>${t.warmUp}</dt><dd>${rate(s.up, "+")}</dd></div><div><dt>${t.coolDown}</dt><dd>${rate(s.down, "−")}</dd></div></dl></section>`); }
-    if (p && room.contacts.length) cols.push(`<section><h3>${t.airing}</h3>${this._airing(p.stats.airing)}</section>`);
+      cols.push(room.floor ? `${this._sec("behaviour", t.behaviour, { range: owner === "behaviour" })}<dl>${hold}</dl></section>` : `${this._sec("behaviour", t.behaviour, { range: owner === "behaviour" })}<dl>${hold}<div><dt>${t.heatShare}</dt><dd>${s.share == null ? "–" : this._share(s.share)}</dd></div>${s.valve != null ? `<div><dt>${t.valveAvg}</dt><dd>${this._pct(s.valve)}</dd></div>` : ""}<div><dt>${t.warmUp}</dt><dd>${rate(s.up, "+")}</dd></div><div><dt>${t.coolDown}</dt><dd>${rate(s.down, "−")}</dd></div></dl></section>`); }
+    if (p && room.contacts.length) cols.push(`${this._sec("room_airing", t.airing, { count: p.stats.airing.length, range: owner === "room_airing" })}${this._airing(p.stats.airing)}</section>`);
     parts.push(["cols", `<div class="cols">${cols.join("")}</div>`]);
     parts.push(["devs", this._devices(room)]);
     return parts;
@@ -933,12 +949,12 @@ class BoschSmartHomeClimateCard extends Base {
       const name = `<span><b>${esc(this._label(id, d))}</b>${d === room.main ? "" : `<small>${esc(d.name)}</small>`}</span>`, on = this._state(id).state === "on";
       return `<li>${id.startsWith("switch.") ? `<button class="row" role="switch" aria-checked="${on}" data-toggle="${esc(id)}" data-key="t-${esc(id)}">${name}<i class="sw"></i></button>` : `<button class="row" data-info="${esc(id)}">${name}<em>${esc(this._text(id))}</em>${icon("chevron")}</button>`}</li>`;
     });
-    return `<div class="cols">${rows.length ? `<section><h3>${t.devices}</h3><ul class="list">${rows.join("")}</ul></section>` : ""}${set.length ? `<section><h3>${t.settings}</h3><ul class="list">${set.join("")}</ul></section>` : ""}</div>`;
+    return `<div class="cols">${rows.length ? `${this._sec("devices", t.devices, { count: rows.length })}<ul class="list">${rows.join("")}</ul></section>` : ""}${set.length ? `${this._sec("settings", t.settings, { count: set.length })}<ul class="list">${set.join("")}</ul></section>` : ""}</div>`;
   }
 
   _charts(room, p, v) {
-    const t = this.t, head = `<div class="sechead"><h3>${t.history}</h3>${this._rangeSeg()}</div>`;
-    const none = () => `<section>${head}<p class="sub">${this._historyState()}</p></section>`; if (!p) return none();
+    const t = this.t, head = this._sec("history", t.history, { range: true });
+    const none = () => `${head}<p class="sub">${this._historyState()}</p></section>`; if (!p) return none();
     const { start: a, end: b } = p, n = 360, plots = [];
     const plot = (title, unit, height, range, ticks, inner) => plots.push(`<div class="plot"><h4>${title} <span>${unit}</span></h4><div class="area" style="height:${height}px"><svg class="p" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">${ticks.map((y) => { const q = 100 - ((y - range[0]) / (range[1] - range[0])) * 100; return `<path class="gridl" d="M0 ${q}H1000"/>`; }).join("")}${inner}</svg>${ticks.map((y) => `<span class="y" style="top:${100 - ((y - range[0]) / (range[1] - range[0])) * 100}%">${this._n(y)}</span>`).join("")}<div class="cross" hidden></div></div></div>`);
     const win = this._bands(p.stats.spans, a, b, "b-win");
@@ -952,7 +968,7 @@ class BoschSmartHomeClimateCard extends Base {
     if (!plots.length) return none();
     const xs = [], d = new Date(a); d.setMinutes(0, 0, 0); d.setHours(0); const step = this._range > 24 ? 24 : 6;
     for (; d < b; d.setHours(d.getHours() + step)) { const q = (d - a) / (b - a); if (q > 0.05 && q < 0.96) xs.push(`<span style="left:${q * 100}%">${step === 24 ? new Intl.DateTimeFormat(this._lang, { weekday: "short" }).format(d) : this._time(d)}</span>`); }
-    return `<section>${head}<div class="legend"><span><i class="k"></i>${t.actual}</span>${target.length ? `<span><i class="k t"></i>${t.target}</span>${p.stats.heating.length ? `<span><i class="k h"></i>${t.legendHeat}</span>` : ""}` : ""}${room.contacts.length ? `<span><i class="k w"></i>${t.legendWindow}</span>` : ""}</div><div class="charts" data-chart="${esc(room.id)}"><p class="read">${this._summary(p)}</p>${plots.join("")}<div class="xs">${xs.join("")}</div></div></section>`;
+    return `${head}<div class="legend"><span><i class="k"></i>${t.actual}</span>${target.length ? `<span><i class="k t"></i>${t.target}</span>${p.stats.heating.length ? `<span><i class="k h"></i>${t.legendHeat}</span>` : ""}` : ""}${room.contacts.length ? `<span><i class="k w"></i>${t.legendWindow}</span>` : ""}</div><div class="charts" data-chart="${esc(room.id)}"><p class="read">${this._summary(p)}</p>${plots.join("")}<div class="xs">${xs.join("")}</div></div></section>`;
   }
   _summary(p) { return `${this.t.avg} <b>${this._deg(p.stats.temp)}</b>, min. <b>${this._deg(p.stats.min)}</b>, max. <b>${this._deg(p.stats.max)}</b>`; }
   _hover(e) {
@@ -966,18 +982,19 @@ class BoschSmartHomeClimateCard extends Base {
 
   _drawAnalysis(live) {
     const t = this.t, parts = [["comfort", this._comfort(live)]], heated = live.filter(([r]) => r.climate).map(([r]) => [r, this._past(r)]).filter(([, p]) => p), any = heated.length;
-    if (!any) { parts.push(["rank", `<section><div class="sechead"><h3>${t.rank}</h3>${this._rangeSeg()}</div><p class="sub">${this._historyState()}</p></section>`]); return parts; }
+    if (!any) { parts.push(["rank", `${this._sec("rank", t.rank, { range: true })}<p class="sub">${this._historyState()}</p></section>`]); return parts; }
     const table = (rows, all) => { const cols = all.filter(([, get]) => rows.some(([, p]) => get(p.stats) != null)); return `<div class="scroll"><table><thead><tr><th scope="col">${t.room}</th>${cols.map(([h]) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map(([r, p]) => `<tr><td>${esc(r.name)}</td>${cols.map(([, get, show]) => { const x = get(p.stats); return `<td>${x == null ? "<small>–</small>" : show(x)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`; };
-    parts.push(["compare", `<section><div class="sechead"><div><h3>${t.compare}</h3><p class="sub">${t.compareInfo}</p></div>${this._rangeSeg()}</div>${table(heated, [[`${t.avg}<br>°C`, (s) => s.temp, (x) => this._n(x, 1)], [`${t.dev}<br>°C`, (s) => s.dev, (x) => this._signed(x)], [`${t.swing}<br>°C`, (s) => s.swing, (x) => this._n(x, 1)], [`${t.humidity}<br>%`, (s) => s.hum, (x) => this._n(x)]])}</section>`]);
     const rads = heated.filter(([r]) => !r.floor), floors = heated.filter(([r]) => r.floor).map(([r]) => r.name), shares = rads.filter(([, p]) => p.stats.share != null).sort((a, b) => b[1].stats.share - a[1].stats.share), top = Math.max(0.1, ...shares.map(([, p]) => p.stats.share));
-    parts.push(["rank", `${shares.length && shares[0][1].stats.share < 0.0005 ? `<section><h3>${t.rank}</h3><p class="sub">${esc(t.noHeat(shares.map(([r]) => r.name).join(", ")))}</p></section>` : shares.length ? `<section><h3>${t.rank}</h3><p class="sub">${t.rankSub}</p>${shares.map(([r, p]) => `<button class="bar" data-room="${esc(r.id)}"><span>${esc(r.name)}</span><i style="width:${(p.stats.share / top) * 100}%"></i><b>${this._share(p.stats.share)}</b></button>`).join("")}</section>` : ""}${floors.length ? `<p class="hint">${esc(t.floorInfo(floors.join(", ")))}</p>` : ""}`]);
-    const rated = rads.filter(([, p]) => p.stats.up != null || p.stats.down != null);
-    if (rated.length) parts.push(["rates", `<section><h3>${t.rates}</h3><p class="sub">${t.compareSub}</p>${table(rated, [[`${t.warmUp}<br>${t.perHour}`, (s) => s.up, (x) => `+${this._rate(x)}`], [`${t.coolDown}<br>${t.perHour}`, (s) => s.down, (x) => `−${this._rate(x)}`]])}</section>`]);
-    if (live.some(([r]) => r.contacts.length)) { const all = live.flatMap(([r]) => (this._past(r)?.stats.airing || []).map((e) => ({ ...e, room: r.name }))).sort((a, b) => b.start - a.start); parts.push(["airing", `<section><h3>${t.airing}</h3>${this._airing(all, 8)}</section>`]); }
+    const rated = rads.filter(([, p]) => p.stats.up != null || p.stats.down != null), contacts = live.some(([r]) => r.contacts.length), idle = shares.length && shares[0][1].stats.share < 0.0005, floorHint = floors.length ? `<p class="hint">${esc(t.floorInfo(floors.join(", ")))}</p>` : "";
+    const owner = this._rangeOwner(["compare", ...(shares.length ? ["rank"] : []), ...(rated.length ? ["rates"] : []), ...(contacts ? ["airing"] : [])]);
+    parts.push(["compare", `${this._sec("compare", t.compare, { sub: t.compareInfo, range: owner === "compare" })}${table(heated, [[`${t.avg}<br>°C`, (s) => s.temp, (x) => this._n(x, 1)], [`${t.dev}<br>°C`, (s) => s.dev, (x) => this._signed(x)], [`${t.swing}<br>°C`, (s) => s.swing, (x) => this._n(x, 1)], [`${t.humidity}<br>%`, (s) => s.hum, (x) => this._n(x)]])}${shares.length ? "" : floorHint}</section>`]);
+    if (shares.length) parts.push(["rank", `${this._sec("rank", t.rank, { sub: idle ? esc(t.noHeat(shares.map(([r]) => r.name).join(", "))) : t.rankSub, range: owner === "rank" })}${idle ? "" : shares.map(([r, p]) => `<button class="bar" data-room="${esc(r.id)}"><span>${esc(r.name)}</span><i style="width:${(p.stats.share / top) * 100}%"></i><b>${this._share(p.stats.share)}</b></button>`).join("")}${floorHint}</section>`]);
+    if (rated.length) parts.push(["rates", `${this._sec("rates", t.rates, { sub: t.compareSub, range: owner === "rates" })}${table(rated, [[`${t.warmUp}<br>${t.perHour}`, (s) => s.up, (x) => `+${this._rate(x)}`], [`${t.coolDown}<br>${t.perHour}`, (s) => s.down, (x) => `−${this._rate(x)}`]])}</section>`]);
+    if (contacts) { const all = live.flatMap(([r]) => (this._past(r)?.stats.airing || []).map((e) => ({ ...e, room: r.name }))).sort((a, b) => b.start - a.start); parts.push(["airing", `${this._sec("airing", t.airing, { count: all.length, range: owner === "airing" })}${this._airing(all, 8)}</section>`]); }
     return parts;
   }
   _comfort(live) {
-    const t = this.t, lim = this._lim(), pts = live.filter(([, v]) => v.cur != null && v.hum != null), head = `<section><h3>${t.comfortTitle}</h3>`;
+    const t = this.t, lim = this._lim(), pts = live.filter(([, v]) => v.cur != null && v.hum != null), head = this._sec("comfort", t.comfortTitle);
     if (!pts.length) return `${head}<p class="sub">${t.comfortNone}</p></section>`;
     const T = pts.map(([, v]) => v.cur), H = pts.map(([, v]) => v.hum), x0 = Math.floor(Math.min(lim.t0, ...T) * 2 - 1) / 2, x1 = Math.ceil(Math.max(lim.t1, ...T) * 2 + 1) / 2, y0 = Math.max(0, Math.floor((Math.min(lim.h0, ...H) - 2) / 5) * 5), y1 = Math.min(100, Math.ceil((Math.max(lim.h1, ...H) + 2) / 5) * 5);
     const X = (x) => ((x - x0) / (x1 - x0)) * 100, Y = (y) => 100 - ((y - y0) / (y1 - y0)) * 100, xs = [], ys = [], width = Math.max(200, (this._wrap.clientWidth || 360) - 82), height = 340;
@@ -1009,7 +1026,8 @@ class BoschSmartHomeClimateCard extends Base {
   /* ---------- actions ---------- */
   _click(e) {
     const el = e.target.closest?.("button"); if (!el || el.disabled) return; const d = el.dataset;
-    if (d.view) { this._view = d.view; this._draw(); }
+    if (d.fold) { this._fold[d.fold] = !this._isShut(d.fold); try { localStorage.setItem(FOLD_KEY, JSON.stringify(this._fold)); } catch { /* not stored */ } this._draw(); }
+    else if (d.view) { this._view = d.view; this._draw(); }
     else if (d.range) { this._range = Number(d.range); this._loadHistory(); this._draw(); }
     else if (d.act === "notes") { this._allNotes = !this._allNotes; this._draw(); }
     else if (d.act === "back") { const id = this._room; this._room = null; this._draw(); this._wrap.querySelector(`[data-key="r-${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); this._wrap.querySelector(`[data-key="r-${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" }); }
