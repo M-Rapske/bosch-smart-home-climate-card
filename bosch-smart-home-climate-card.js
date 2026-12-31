@@ -1,5 +1,5 @@
 /*! Bosch Smart Home Climate Card | MIT | for https://github.com/tschamm/boschshc-hass */
-const VERSION = "0.6.0";
+const VERSION = "0.6.1";
 const CARD_TYPE = "bosch-smart-home-climate-card";
 const DOMAIN = "bosch_shc";
 const HOUR = 3600e3, MIN = 60e3;
@@ -41,7 +41,7 @@ const TEXT = {
     floorInfo: (r) => `Räume ohne Heizkörperventil, zum Beispiel mit Fußbodenheizung, zeigen keinen Heizanteil. Bosch meldet dort nicht zuverlässig, ob geheizt wird: ${r}`,
     noHeat: (r) => `In diesem Zeitraum hat kein Raum mit Heizkörperventil Wärme angefordert: ${r}`,
     compareInfo: "Mittlere Abweichung vom Soll und übliche Schwankung ohne kurze Ausreißer",
-    st: { offline: "Nicht erreichbar", off: "Heizung aus", window: "Fenster offen", boost: "Schnelles Aufheizen", heating: "Heizt", cooling: "Kühlt", reached: "Temperatur erreicht", idle: "Heizung ruht", eco: "Abgesenkt", sensor: "Nur Messwerte" },
+    st: { offline: "Nicht erreichbar", off: "Heizung aus", window: "Fenster offen", windowShut: "Fenster geschlossen", door: "Tür offen", doorShut: "Tür geschlossen", boost: "Schnelles Aufheizen", heating: "Heizt", cooling: "Kühlt", reached: "Temperatur erreicht", idle: "Heizung ruht", eco: "Abgesenkt", sensor: "Nur Messwerte" },
     eta: (t, time) => `Heizt, ${t} etwa um ${time}`,
     next: (time, t) => `Ab ${time}: ${t}`, manual: "Kein Zeitplan aktiv", override: "Weicht vom Zeitplan ab", vent: "Nachhaltiges Lüften aktiv",
     modes: { auto: "Automatik", heat: "Manuell", cool: "Kühlen", off: "Aus" }, mode: "Betriebsart", boost: "Schnell aufheizen", eco: "Absenken",
@@ -93,7 +93,7 @@ const TEXT = {
     floorInfo: (r) => `Rooms without a radiator valve, such as those with floor heating, show no heating share. Bosch does not reliably report heating there: ${r}`,
     noHeat: (r) => `No room with a radiator valve called for heat in this period: ${r}`,
     compareInfo: "Average difference from target and usual variation without short outliers",
-    st: { offline: "Unreachable", off: "Heating off", window: "Window open", boost: "Boost heating", heating: "Heating", cooling: "Cooling", reached: "Target reached", idle: "Heating idle", eco: "Set back", sensor: "Readings only" },
+    st: { offline: "Unreachable", off: "Heating off", window: "Window open", windowShut: "Window closed", door: "Door open", doorShut: "Door closed", boost: "Boost heating", heating: "Heating", cooling: "Cooling", reached: "Target reached", idle: "Heating idle", eco: "Set back", sensor: "Readings only" },
     eta: (t, time) => `Heating, ${t} at about ${time}`,
     next: (time, t) => `From ${time}: ${t}`, manual: "No schedule active", override: "Differs from schedule", vent: "Sustained ventilation active",
     modes: { auto: "Automatic", heat: "Manual", cool: "Cooling", off: "Off" }, mode: "Mode", boost: "Boost", eco: "Set back",
@@ -145,7 +145,7 @@ const TEXT = {
     floorInfo: (r) => `Kamers zonder radiatorventiel, bijvoorbeeld met vloerverwarming, tonen geen verwarmingsaandeel. Bosch meldt daar niet betrouwbaar of er wordt verwarmd: ${r}`,
     noHeat: (r) => `In deze periode vroeg geen kamer met radiatorventiel om warmte: ${r}`,
     compareInfo: "Gemiddeld verschil met de ingestelde temperatuur en gebruikelijke schommeling zonder korte uitschieters",
-    st: { offline: "Niet bereikbaar", off: "Verwarming uit", window: "Raam open", boost: "Snel opwarmen", heating: "Verwarmt", cooling: "Koelt", reached: "Temperatuur bereikt", idle: "Verwarming in rust", eco: "Verlaagd", sensor: "Alleen meetwaarden" },
+    st: { offline: "Niet bereikbaar", off: "Verwarming uit", window: "Raam open", windowShut: "Raam dicht", door: "Deur open", doorShut: "Deur dicht", boost: "Snel opwarmen", heating: "Verwarmt", cooling: "Koelt", reached: "Temperatuur bereikt", idle: "Verwarming in rust", eco: "Verlaagd", sensor: "Alleen meetwaarden" },
     eta: (t, time) => `Verwarmt, ${t} rond ${time}`,
     next: (time, t) => `Vanaf ${time}: ${t}`, manual: "Geen schema actief", override: "Wijkt af van schema", vent: "Duurzaam ventileren actief",
     modes: { auto: "Automatisch", heat: "Handmatig", cool: "Koelen", off: "Uit" }, mode: "Modus", boost: "Snel opwarmen", eco: "Verlagen",
@@ -196,7 +196,7 @@ const TEXT = {
     floorInfo: (r) => `Les pièces sans vanne de radiateur, par exemple avec chauffage au sol, n’affichent pas de part de chauffe. Bosch n’y signale pas de façon fiable si le chauffage fonctionne : ${r}`,
     noHeat: (r) => `Aucune pièce avec vanne de radiateur n’a demandé de chaleur sur cette période : ${r}`,
     compareInfo: "Écart moyen à la consigne et variation habituelle, sans les pics brefs",
-    st: { offline: "Injoignable", off: "Chauffage arrêté", window: "Fenêtre ouverte", boost: "Chauffe rapide", heating: "Chauffe", cooling: "Refroidit", reached: "Température atteinte", idle: "Chauffage au repos", eco: "Réduit", sensor: "Mesures seulement" },
+    st: { offline: "Injoignable", off: "Chauffage arrêté", window: "Fenêtre ouverte", windowShut: "Fenêtre fermée", door: "Porte ouverte", doorShut: "Porte fermée", boost: "Chauffe rapide", heating: "Chauffe", cooling: "Refroidit", reached: "Température atteinte", idle: "Chauffage au repos", eco: "Réduit", sensor: "Mesures seulement" },
     eta: (t, time) => `Chauffe, ${t} vers ${time}`,
     next: (time, t) => `Dès ${time} : ${t}`, manual: "Aucun programme actif", override: "Diffère du programme", vent: "Aération durable active",
     modes: { auto: "Automatique", heat: "Manuel", cool: "Refroidir", off: "Arrêt" }, mode: "Mode", boost: "Chauffe rapide", eco: "Réduire",
@@ -247,7 +247,7 @@ const TEXT = {
     floorInfo: (r) => `Le stanze senza valvola del radiatore, ad esempio con riscaldamento a pavimento, non mostrano la quota di riscaldamento. Lì Bosch non segnala in modo affidabile se si sta riscaldando: ${r}`,
     noHeat: (r) => `In questo periodo nessuna stanza con valvola del radiatore ha richiesto calore: ${r}`,
     compareInfo: "Scarto medio dalla temperatura impostata e variazione abituale, senza picchi brevi",
-    st: { offline: "Non raggiungibile", off: "Riscaldamento spento", window: "Finestra aperta", boost: "Riscaldamento rapido", heating: "Riscalda", cooling: "Raffredda", reached: "Temperatura raggiunta", idle: "Riscaldamento a riposo", eco: "Ridotto", sensor: "Solo misure" },
+    st: { offline: "Non raggiungibile", off: "Riscaldamento spento", window: "Finestra aperta", windowShut: "Finestra chiusa", door: "Porta aperta", doorShut: "Porta chiusa", boost: "Riscaldamento rapido", heating: "Riscalda", cooling: "Raffredda", reached: "Temperatura raggiunta", idle: "Riscaldamento a riposo", eco: "Ridotto", sensor: "Solo misure" },
     eta: (t, time) => `Riscalda, ${t} verso le ${time}`,
     next: (time, t) => `Dalle ${time}: ${t}`, manual: "Nessun programma attivo", override: "Diverso dal programma", vent: "Aerazione sostenibile attiva",
     modes: { auto: "Automatico", heat: "Manuale", cool: "Raffredda", off: "Spento" }, mode: "Modalità", boost: "Riscaldamento rapido", eco: "Riduci",
@@ -298,7 +298,7 @@ const TEXT = {
     floorInfo: (r) => `Las habitaciones sin válvula de radiador, por ejemplo con suelo radiante, no muestran tiempo de calefacción. Allí Bosch no informa de forma fiable si se está calentando: ${r}`,
     noHeat: (r) => `En este periodo ninguna habitación con válvula de radiador pidió calor: ${r}`,
     compareInfo: "Diferencia media con la temperatura ajustada y variación habitual, sin picos breves",
-    st: { offline: "Sin conexión", off: "Calefacción apagada", window: "Ventana abierta", boost: "Calentamiento rápido", heating: "Calentando", cooling: "Enfriando", reached: "Temperatura alcanzada", idle: "Calefacción en reposo", eco: "Reducida", sensor: "Solo mediciones" },
+    st: { offline: "Sin conexión", off: "Calefacción apagada", window: "Ventana abierta", windowShut: "Ventana cerrada", door: "Puerta abierta", doorShut: "Puerta cerrada", boost: "Calentamiento rápido", heating: "Calentando", cooling: "Enfriando", reached: "Temperatura alcanzada", idle: "Calefacción en reposo", eco: "Reducida", sensor: "Solo mediciones" },
     eta: (t, time) => `Calentando, ${t} hacia las ${time}`,
     next: (time, t) => `Desde las ${time}: ${t}`, manual: "Sin programa activo", override: "Difiere del programa", vent: "Ventilación sostenible activa",
     modes: { auto: "Automático", heat: "Manual", cool: "Enfriar", off: "Apagado" }, mode: "Modo", boost: "Calentar rápido", eco: "Reducir",
@@ -349,7 +349,7 @@ const TEXT = {
     floorInfo: (r) => `Pokoje bez zaworu grzejnikowego, na przykład z ogrzewaniem podłogowym, nie pokazują czasu grzania. Bosch nie zgłasza tam wiarygodnie, czy ogrzewanie działa: ${r}`,
     noHeat: (r) => `W tym okresie żaden pokój z zaworem grzejnikowym nie potrzebował ciepła: ${r}`,
     compareInfo: "Średnia różnica od temperatury zadanej i typowe wahania bez krótkich skoków",
-    st: { offline: "Nieosiągalny", off: "Ogrzewanie wyłączone", window: "Okno otwarte", boost: "Szybkie grzanie", heating: "Grzeje", cooling: "Chłodzi", reached: "Temperatura osiągnięta", idle: "Ogrzewanie w spoczynku", eco: "Obniżona", sensor: "Tylko pomiary" },
+    st: { offline: "Nieosiągalny", off: "Ogrzewanie wyłączone", window: "Okno otwarte", windowShut: "Okno zamknięte", door: "Drzwi otwarte", doorShut: "Drzwi zamknięte", boost: "Szybkie grzanie", heating: "Grzeje", cooling: "Chłodzi", reached: "Temperatura osiągnięta", idle: "Ogrzewanie w spoczynku", eco: "Obniżona", sensor: "Tylko pomiary" },
     eta: (t, time) => `Grzeje, ${t} około ${time}`,
     next: (time, t) => `Od ${time}: ${t}`, manual: "Brak aktywnego harmonogramu", override: "Inaczej niż w harmonogramie", vent: "Zrównoważone wietrzenie aktywne",
     modes: { auto: "Automatycznie", heat: "Ręcznie", cool: "Chłodzenie", off: "Wył." }, mode: "Tryb", boost: "Szybkie grzanie", eco: "Obniż",
@@ -790,11 +790,17 @@ class BoschSmartHomeClimateCard extends Base {
   }
   _sorted(list) { const order = { bad: 0, warn: 1, info: 2 }; return list.sort((a, b) => order[a.level] - order[b.level]); }
 
+  /** Wording for the contacts of a room: null if none is known, otherwise whether one is open and what to say. */
+  _contactText(room, v) {
+    const known = room.contacts.filter((d) => !gone(this._state(d.r.contact))); if (!known.length) return null;
+    const about = v.open.length ? v.open : known, door = about.every((d) => this._state(d.r.contact).attributes.device_class === "door"), s = this.t.st;
+    return { open: v.open.length > 0, text: v.open.length ? (door ? s.door : s.window) + (v.open.length > 1 ? ` (${this._n(v.open.length)})` : "") : door ? s.doorShut : s.windowShut };
+  }
   _status(room, v) {
     const s = this.t.st;
-    if (!room.climate) return v.open.length ? ["window", s.window, "window"] : ["", s.sensor];
+    if (!room.climate) return v.open.length ? ["window", this._contactText(room, v).text, "window"] : ["", s.sensor];
     if (v.off) return ["offline", s.offline, "offline"];
-    if (v.open.length) return ["window", s.window, "window"];
+    if (v.open.length) return ["window", this._contactText(room, v).text, "window"];
     if (v.mode === "off") return ["", s.off];
     if (v.preset === "boost") return ["heat", s.boost, "flame"];
     if (v.cooling) return ["", s.cooling];
@@ -883,9 +889,10 @@ class BoschSmartHomeClimateCard extends Base {
     if (v.hum != null) vals.push(["drop", this._pct(v.hum), t.humidity, v.hum > v.lim.h1 ? "warn" : ""]);
     if (v.valve != null) vals.push(["valve", this._pct(v.valve), t.valve, ""]);
     if (v.air.all) vals.push(["air", t[v.air.all], t.airQ, v.air.all === "medium" ? "warn" : v.air.all]);
+    const contact = this._contactText(room, v); if (contact && cls !== "window") vals.push(["window", contact.text, "", contact.open ? "warn" : ""]); // an open window is already in the line below the name
     return `<article class="room"><button class="open" data-room="${esc(room.id)}" data-key="r-${esc(room.id)}"><span class="rname">${esc(room.name)}</span><span class="rstate ${cls}">${ico ? icon(ico) : ""}${esc(text)}</span></button>
       <div class="now"><div class="big">${v.cur == null ? "–" : this._n(v.cur, 1)}<small> °C</small></div>${room.climate ? this._stepper(room, v) : ""}</div>
-      ${vals.length ? `<div class="vals">${vals.map(([i, a, b, c]) => `<span class="${c}">${icon(i)}${b} ${a}</span>`).join("")}</div>` : ""}${next ? `<div class="nexts">${esc(next)}</div>` : ""}${this._history[24]?.rooms && !(p && this._spark(p)) ? `<div class="pad"></div>` : `<div class="spark">${p ? this._spark(p) : ""}</div>`}</article>`;
+      ${vals.length ? `<div class="vals">${vals.map(([i, a, b, c]) => `<span class="${c}">${icon(i)}${b ? `${b} ` : ""}${esc(a)}</span>`).join("")}</div>` : ""}${next ? `<div class="nexts">${esc(next)}</div>` : ""}${this._history[24]?.rooms && !(p && this._spark(p)) ? `<div class="pad"></div>` : `<div class="spark">${p ? this._spark(p) : ""}</div>`}</article>`;
   }
   _path(s, a, b, lo, hi, step) {
     let d = "", pen = false, last = null; const hold = (b - a) / 140, X = (x) => (((x - a) / (b - a)) * 1000).toFixed(1), Y = (y) => (100 - ((y - lo) / (hi - lo)) * 100).toFixed(1);

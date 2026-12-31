@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.1
+
+- Raumkacheln zeigen jetzt auch „Fenster geschlossen“ oder „Tür geschlossen“
+- Offene Fenster bleiben sichtbar, wenn das Thermostat nicht erreichbar ist
+- Türkontakte heißen in der Kachel „Tür“ statt „Fenster“, bei mehreren offenen Kontakten steht die Anzahl dabei
+
+**English**
+
+- Room tiles now also show “Window closed” or “Door closed”
+- Open windows stay visible when the thermostat is unreachable
+- Door contacts are called “Door” in the tile, with a count if several are open
+
 ## 0.6.0
 
 - Alle Bereiche lassen sich über ihre Überschrift ein- und ausklappen. Der Zustand bleibt im jeweiligen Browser gespeichert
