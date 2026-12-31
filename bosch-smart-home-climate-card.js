@@ -1,10 +1,12 @@
 /*! Bosch Smart Home Climate Card | MIT | for https://github.com/tschamm/boschshc-hass */
-const VERSION = "0.6.1";
+const VERSION = "0.6.2";
 const CARD_TYPE = "bosch-smart-home-climate-card";
 const DOMAIN = "bosch_shc";
 const HOUR = 3600e3, MIN = 60e3;
 const LOW_BATTERY = new Set(["low_battery", "critical_low", "critically_low_battery"]);
 const VALVE_ERRORS = new Set(["range_too_big", "range_too_small", "no_valve_body_error", "no_motor_error", "valve_too_tight", "error"]);
+/** Room thermostats wired to 230 V or 24 V, which drive floor heating. */
+const MAINS = new Set(["BWTH", "BWTH24", "RTH2_230"]);
 const SETTINGS = new Set(["offset", "temperature_drop_enabled", "temperature_drop_value", "thermostat_regulation_algorithm", "child_lock", "silent_mode", "humidity_warning_enabled",
   "displayed_temperature", "display_direction", "display_brightness", "display_on_time", "terminal_type", "valve_type", "heater_type", "setpointeco", "setpointcomfort", "nightly_promise_enabled"]);
 /** Sections that can be folded, with the text key of their title. Rooms keep their own state for notes and airing. */
@@ -496,7 +498,7 @@ export function buildModel(hass, ignored = new Set()) {
     else if (domain === "valve") r.valve = id;
     else if (domain === "binary_sensor") { if (tk) r[tk] = id; else if (dc === "battery") r.battery = id; else if ((dc === "window" || dc === "door") && !ignored.has(id)) r.contact = id; }
     else if (domain === "sensor") { if (tk === "open_windows_doors") summary = id; else if (tk && !["temperature", "humidity"].includes(tk)) r[tk] = id; else if (dc === "temperature") r.temp = id; else if (dc === "humidity") r.hum = id; }
-    else if (SETTINGS.has(tk)) (r.settings ||= []).push(id);
+    else if (SETTINGS.has(tk)) { (r.settings ||= []).push(id); if (tk === "offset") r.offset = id; }
   }
   const areaByName = new Map(Object.values(hass.areas || {}).map((a) => [norm(a.name), a.area_id]));
   for (const d of devices.values()) {
@@ -506,14 +508,29 @@ export function buildModel(hass, ignored = new Set()) {
     rooms.push({ id: d.r.climate, name: d.name, area: d.area || areaByName.get(norm(d.name)) || null, climate: d.r.climate, main: d, devices: [] });
   }
   const byName = (list, name) => list.filter((r) => norm(name).includes(norm(r.name))).sort((a, b) => b.name.length - a.name.length)[0];
-  for (const d of devices.values()) {
+  /* If a Bosch room has exactly one radiator thermostat, the integration puts its offset on the room device instead of the
+     thermostat. That tells apart two rooms in one area, such as floor heating and a towel radiator in the same bathroom. */
+  const valveRoom = (d, same) => {
+    const areaName = norm(hass.areas?.[d.area]?.name), hosts = (list) => list.filter((x) => Boolean(x.main?.r.offset) === !d.r.offset);
+    const only = (list) => (list.length === 1 ? list[0] : byName(list, d.name));
+    if (same.length > 1) { const hit = only(hosts(same)); if (hit) return hit; }
+    if (same.length === 1 && !d.r.offset && !same[0].main?.r.offset && areaName) { const hit = only(hosts(rooms.filter((x) => !x.area && norm(x.name).includes(areaName)))); if (hit) return hit; }
+    if (same.length === 2 && !same.some((x) => x.main?.r.offset)) { // no offset to go by: a mains thermostat marks the floor heating
+      const mains = same.filter((x) => x.devices.some((o) => MAINS.has(o.model))), bare = same.filter((x) => !x.devices.some((o) => o.r.hum || o.r.temp));
+      if (mains.length === 1 && bare.length === 1) return bare[0];
+    }
+    return null;
+  };
+  const isValve = (d) => Boolean(d.r.valve || d.r.valve_tappet);
+  for (const d of [...devices.values()].sort((a, b) => isValve(a) - isValve(b))) {
     const r = d.r, thermo = r.valve || r.valve_tappet || r.hum, twin = r.air_quality || r.purity;
     if (r.climate || !(thermo || twin || r.contact || r.temp)) continue;
     const same = d.area ? rooms.filter((x) => x.area === d.area) : [];
-    let room = same.length === 1 ? same[0] : byName(same.length ? same : d.area ? [] : rooms, d.name);
+    let room = (isValve(d) && valveRoom(d, same)) || (same.length === 1 ? same[0] : byName(same.length ? same : d.area ? [] : rooms, d.name));
+    if (!room && same.length) room = [...same].sort((a, b) => a.name.length - b.name.length)[0]; // shared area without a matching name: the main room
     if (!room) {
       if (r.contact && !thermo) { if (!d.area) stray.push(d); continue; }
-      if (same.length || (!d.area && !thermo && !twin)) continue;
+      if (!d.area && !thermo && !twin) continue;
       room = { id: `area:${d.area || d.id}`, name: hass.areas?.[d.area]?.name || d.name, area: d.area, climate: null, main: null, devices: [] };
       rooms.push(room);
     }

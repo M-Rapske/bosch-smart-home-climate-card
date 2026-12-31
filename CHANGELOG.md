@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.2
+
+- Zwei Bosch-Räume im selben Bereich, zum Beispiel Fußbodenheizung und Heizkörper im Bad: Das Ventil erscheint jetzt im richtigen Raum
+- Geräte in einem gemeinsamen Bereich gehen nicht mehr verloren, wenn ihr Name zu keinem Raum passt
+
+**English**
+
+- Two Bosch rooms in one area, such as floor heating and a radiator in the same bathroom: the valve now shows in the right room
+- Devices in a shared area are no longer dropped if their name matches no room
+
 ## 0.6.1
 
 - Raumkacheln zeigen jetzt auch „Fenster geschlossen“ oder „Tür geschlossen“
